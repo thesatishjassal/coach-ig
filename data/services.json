@@ -1,0 +1,61 @@
+[
+  {
+    "id": "s1",
+    "name": "First consultation",
+    "image": "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "video": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    "minutes": 60,
+    "price": 75,
+    "on": true,
+    "summary": "You’re tired of starting again every Monday.",
+    "detail": "We go through how you eat now, what gets in the way and what you’d like to change. You leave with a simple plan for your first week.",
+    "includes": [
+      "60 minutes one to one on video",
+      "A look at your usual week and meals",
+      "Your first week of meals, planned together",
+      "A written summary by email"
+    ],
+    "payLink": "",
+    "faqs": [
+      {
+        "q": "What should I bring?",
+        "a": "A rough idea of what you ate this week is plenty. No need to weigh or track anything."
+      }
+    ]
+  },
+  {
+    "id": "s2",
+    "name": "Follow-up",
+    "image": "https://images.pexels.com/photos/1640774/pexels-photo-1640774.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "video": "",
+    "minutes": 45,
+    "price": 55,
+    "on": true,
+    "summary": "It’s going well, and you want to keep it that way.",
+    "detail": "We look at how the last few weeks went, fix what didn’t work and set the next small steps.",
+    "includes": [
+      "45 minutes one to one on video",
+      "A review of your last plan",
+      "Updated meals and next steps"
+    ],
+    "payLink": "",
+    "faqs": []
+  },
+  {
+    "id": "s3",
+    "name": "Quick check-in",
+    "image": "https://images.pexels.com/photos/1092730/pexels-photo-1092730.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    "video": "",
+    "minutes": 20,
+    "price": 25,
+    "on": true,
+    "summary": "You’ve hit a wobble and need a quick word.",
+    "detail": "Bring one thing you’re stuck on and we’ll sort it out together.",
+    "includes": [
+      "20 minutes one to one on video",
+      "A clear answer and one next step"
+    ],
+    "payLink": "",
+    "faqs": []
+  }
+]

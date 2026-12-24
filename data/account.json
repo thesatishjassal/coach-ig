@@ -1,0 +1,19 @@
+{
+  "name": "Hannah Whitlock",
+  "business": "Whitlock Nutrition",
+  "email": "hannah@example.com",
+  "phone": "07700 900100",
+  "timezone": "Europe/London",
+  "currency": "GBP",
+  "takingBookings": true,
+  "meetingLink": "https://meet.google.com/abc-defg-hij",
+  "paymentLink": "https://buy.stripe.com/example",
+  "cards": {
+    "booking": true,
+    "payment": true,
+    "moved": true,
+    "cancelled": true,
+    "soon": true,
+    "review": true
+  }
+}

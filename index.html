@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#012169" />
+<title>Falcoon</title>
+<script>
+/* light, dark or match the device; set before anything is drawn */
+(function () {
+  var dark = matchMedia('(prefers-color-scheme: dark)'), v = 'auto';
+  try { v = localStorage.getItem('falcoon-theme') || 'auto'; } catch (e) {}
+  window.Theme = { get: function () { return v; }, set: function (x) { v = x; try { localStorage.setItem('falcoon-theme', x); } catch (e) {} paint(); } };
+  function paint() { document.documentElement.dataset.theme = v === 'auto' ? (dark.matches ? 'dark' : 'light') : v; }
+  dark.addEventListener('change', paint); paint();
+})();
+</script>
+<link rel="stylesheet" href="assets/coach/app.css" />
+</head>
+<body>
+<div class="shell">
+  <nav class="side" data-side aria-label="Main"></nav>
+  <header class="topbar" data-bar></header>
+  <main id="main" tabindex="-1"><p class="empty">Loading…</p></main>
+</div>
+<dialog class="panel" data-panel aria-labelledby="panel-t"><div class="panel-in" data-panel-in></div></dialog>
+<div class="corner" data-corner role="status" aria-live="polite"></div>
+<script src="assets/coach/types.js"></script>
+<script src="assets/coach/auto.js"></script>
+<script src="assets/coach/store.js"></script>
+<script src="assets/coach/api.js"></script>
+<script src="assets/coach/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "type": "nutrition",
+  "published": true,
+  "photo": "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=700",
+  "photoPosition": "50%",
+  "logo": "",
+  "brand": "#012169",
+  "role": "",
+  "experience": "8 years of coaching",
+  "place": "Leeds, and online across the UK",
+  "languages": "English",
+  "line": "",
+  "thanks": "",
+  "about": "I spent years going round in circles with diets. Now I help busy people eat well with food they enjoy, in the week they really have. No guilt, no strict rules.",
+  "whatsapp": true,
+  "layout": "grid",
+  "offer": {
+    "on": true,
+    "percent": 20,
+    "ends": "2026-12-29",
+    "code": ""
+  },
+  "pains": [],
+  "gains": [],
+  "steps": [],
+  "email": "hello@example.com",
+  "address": "",
+  "instagram": "https://www.instagram.com/",
+  "facebook": "",
+  "youtube": "",
+  "privacy": "",
+  "terms": "",
+  "sections": [
+    "pains",
+    "about",
+    "gains",
+    "sessions",
+    "steps",
+    "reviews",
+    "faqs"
+  ],
+  "hidden": [],
+  "faqs": [],
+  "reviews": [
+    {
+      "id": "r1",
+      "serviceId": "s1",
+      "name": "Sample client",
+      "stars": 5,
+      "words": "This is a sample review. A real client’s own words show here, in a sentence or two.",
+      "video": ""
+    },
+    {
+      "id": "r2",
+      "serviceId": "s1",
+      "name": "Sample client",
+      "stars": 5,
+      "words": "",
+      "video": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+    },
+    {
+      "id": "r3",
+      "serviceId": "s2",
+      "name": "Sample client",
+      "stars": 4,
+      "words": "Another sample. Send clients a review link after a session and what they write appears here.",
+      "video": ""
+    }
+  ]
+}
