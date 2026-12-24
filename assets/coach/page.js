@@ -173,11 +173,11 @@
       pay = { st1, elements };
     } catch (x) { payError(x.message); }
   }
-  const order = () => ({ serviceId: st.id, day: st.day, time: st.time, token, client: { name: st.name, email: st.email, phone: st.phone } });
+  const order = () => ({ serviceId: st.id, day: st.day, time: st.time, token, client: { name: st.name, email: st.email, phone: st.phone, wa: !!st.wa } });
   async function payNow() {
     if (st.busy) return; st.busy = true; const b = $('[data-pay] .btn'), s = svc(); $('.bk .er').hidden = true; b.disabled = true; b.textContent = 'Paying…';
     try {
-      if (!D.stripe) { const q = await act('event.checkout', order()); st.done = await act('event.paid', { stripeId: 'preview-' + Date.now(), amount: q.amount, serviceId: st.id, start: q.start, token, name: q.name, email: q.email, phone: q.phone }); }
+      if (!D.stripe) { const q = await act('event.checkout', order()); st.done = await act('event.paid', { stripeId: 'preview-' + Date.now(), amount: q.amount, serviceId: st.id, start: q.start, token, name: q.name, email: q.email, phone: q.phone, wa: q.wa }); }
       else {
         if (!st.paidId) {
         const v = await pay.elements.submit(); if (v.error) return payError(v.error.message);
@@ -208,7 +208,7 @@
           '<p class="dh">' + (st.day >= a && st.day <= z ? long(st.day) : 'No free times this week') + '</p>' + (st.day >= a && st.day <= z ? '<div class="tm n">' + list.map(t => '<button data-t="' + t + '" aria-pressed="' + (t === st.time) + '"' + (st.busy ? ' disabled' : '') + '>' + t + '</button>').join('') + '</div><p class="sm uk">UK time</p>' : '') : '<p style="margin-top:24px">There are no free times at the moment. Please check back soon.</p>');
     }
     if (st.step === 'you') box.innerHTML = top('Your details') + '<div class="hold"><span><b>' + short(st.day) + ', ' + st.time + '</b><br><span class="mute n">' + esc(s.name) + ', ' + money(s.price) + '</span></span><span class="hh">Held for you<b class="n" data-hold role="timer" aria-live="off">' + holdText() + '</b></span></div>' + er +
-      '<form>' + fld('name', 'Full name', 'text', 'name') + fld('email', 'Email', 'email', 'email') + fld('phone', 'Mobile (optional)', 'tel', 'tel', true) + '<div class="sumy"><button class="btn"' + (st.busy ? ' disabled' : '') + '>' + (!s.price ? 'Book my session' : cards() ? 'Continue to payment' : 'Book, then pay ' + money(s.price)) + '</button></div><button type="button" class="lnk" data-b="time">Pick another time</button></form>';
+      '<form>' + fld('name', 'Full name', 'text', 'name') + fld('email', 'Email', 'email', 'email') + fld('phone', 'Mobile (optional)', 'tel', 'tel', true) + (D.wa ? '<label class="yes2"><input type="checkbox" name="wa"' + (st.wa ? ' checked' : '') + '><span>Send my booking and reminders on WhatsApp too</span></label>' : '') + '<div class="sumy"><button class="btn"' + (st.busy ? ' disabled' : '') + '>' + (!s.price ? 'Book my session' : cards() ? 'Continue to payment' : 'Book, then pay ' + money(s.price)) + '</button></div><button type="button" class="lnk" data-b="time">Pick another time</button></form>';
     if (st.step === 'pay') {
       const demo = !D.stripe && !D.paypal, card = D.stripe || demo;
       box.innerHTML = top('Payment') + '<div class="hold"><span><b>' + short(st.day) + ', ' + st.time + '</b><br><span class="mute">' + esc(s.name) + ', ' + money(s.price) + '</span></span><span class="hh">Held for you<b class="n" data-hold role="timer" aria-live="off">' + holdText() + '</b></span></div>' +
@@ -283,9 +283,10 @@
     if (e.target.dataset.review) return sendReview(e.target, v);
     if (!$('.bk') || !$('.bk').contains(e.target)) return;
     if (e.target.dataset.pay) return payNow();
+    v.wa = !!v.wa; if (v.wa && v.phone.replace(/\D/g, '').length < 9) { Object.assign(st, v, { error: 'Add your mobile number, or untick WhatsApp' }); return step('.er'); }
     if (svc().price && cards()) { Object.assign(st, v, { error: '', secret: '', paidId: '', step: 'pay' }); step('h2'); return toTop(); }
     Object.assign(st, v, { busy: true, error: '' }); step();
-    try { st.done = await act('event.book', { serviceId: st.id, day: st.day, time: st.time, token, client: { name: st.name, email: st.email, phone: st.phone } }); st.step = 'done'; await again(); }
+    try { st.done = await act('event.book', { serviceId: st.id, day: st.day, time: st.time, token, client: { name: st.name, email: st.email, phone: st.phone, wa: !!st.wa } }); st.step = 'done'; await again(); }
     catch (x) { st.error = x.message; if (/just gone/.test(x.message)) { await again(); st.step = 'time'; st.time = ''; } }
     st.busy = false; step(st.error ? '.er' : 'h2'); toTop();
   });

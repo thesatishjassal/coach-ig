@@ -9,7 +9,8 @@
       const s = module.exports(Date.now(), process.argv.includes('--empty'));
       fs.mkdirSync(path.join(__dirname, 'data'), { recursive: true });
       S.FILES.forEach(f => fs.writeFileSync(path.join(__dirname, 'data', f + '.json'), JSON.stringify(s[f], null, 2) + '\n'));
-      console.log('Wrote ' + S.FILES.map(f => 'data/' + f + '.json').join(', '));
+      fs.writeFileSync(path.join(__dirname, 'data', 'admin.json'), JSON.stringify(process.argv.includes('--empty') ? require('./assets/coach/adm.js').blank(Date.now()) : require('./seed-admin.js')(Date.now()), null, 2) + '\n');
+      console.log('Wrote ' + S.FILES.map(f => 'data/' + f + '.json').join(', ') + ', data/admin.json');
     }
   } else root.seed = make(root.Store, root.Types, root.Auto);
 })(typeof self !== 'undefined' ? self : this, function (S, Types, Auto) {

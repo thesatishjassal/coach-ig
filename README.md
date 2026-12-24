@@ -11,6 +11,19 @@ Needs Node 18 or newer. Nothing to install.
 
 Both seed commands replace what is in `data/`.
 
+## Falcoon admin dashboard
+Open `http://localhost:4000/admin`. This one is for Falcoon, not the coach.
+
+- **Home**: who is waiting for approval, money this month and over 12 months, what needs a look, top coaches.
+- **Coaches**: search, open a full profile, and switch a page on or off. New coaches go Waiting for approval, Setting up (four steps), Live.
+- **Clients** and **Payments**: everyone and everything across all coaches, with a CSV download of payments. Coaches' private notes about clients are never shown here.
+- **Falcoon fees**: one is added each month for every live coach. Nothing is charged automatically; mark it paid when the money arrives.
+- Switching a coach off closes their page and stops new bookings. Sessions already booked still go ahead, and the coach can still sign in.
+
+Set `ADMIN_PASSWORD` as well as `COACH_PASSWORD` when it's online, and make them different. Without it, `/admin` stays closed.
+
+This copy still runs one real coach (Hannah, in the sample data). The other coaches are records in `data/admin.json`, so their switches change the list but no real page until the shared database is built. The rules are in `assets/coach/adm.js`.
+
 ## The data
 | File | What it holds |
 |---|---|
@@ -21,6 +34,7 @@ Both seed commands replace what is in `data/`.
 | `bookings.json` | Session, start (UTC), price, `status` (booked, cancelled, no-show), `payment` (unpaid, paid, refunded) |
 | `page.json` | The landing page: type of coach, photo, the order of its parts, and any wording the coach changed |
 | `auto.json` | Automation settings and wording, what was sent, invoice settings, daily visit counts |
+| `admin.json` | Falcoon's list of coaches, approvals, monthly fees and activity |
 | `secrets.json` | The keys for connected accounts. Made by the server. Keep it private |
 | `notifications.json` | What happened, when, read or not |
 
@@ -58,6 +72,8 @@ Everything is switched on in the dashboard. No code.
 | Google | A new Meet link per booking, calendar events, emails from their Gmail | One sign-in (see below) |
 | Zoom | A new Zoom link per booking | A Server-to-Server OAuth app with scopes to create, update and delete a meeting |
 | Gmail or other email | Sends the emails | Email address and an app password. Port 465 |
+| WhatsApp | Sends the confirmation and both reminders to clients who tick the box when booking. The three messages are sent to Meta for approval by itself | Phone number ID, WhatsApp Business account ID and a permanent access token |
+| Another payment link | For any other provider. Shown after booking when Stripe and PayPal aren't connected | A link |
 | Make.com | Receives `booked`, `paid`, `moved`, `cancelled`, `refunded` and `finished`, with the client and session | A Custom webhook address (Zapier works too) |
 
 Then it runs like this: visit, pick a time, pay, private meeting link, confirmation with invoice and calendar file, reminders a day and an hour before, thank-you and review request an hour after. Each step can be switched off or reworded in Automations. Everything sent is listed there, and anything that fails is tried again.
@@ -65,6 +81,8 @@ Then it runs like this: visit, pick a time, pay, private meeting link, confirmat
 - The server checks every 30 seconds, so it has to stay running.
 - Nobody is emailed about old bookings when an email account is first connected. Reminders for sessions coming up do start.
 - Start with test keys: Stripe's test card is 4242 4242 4242 4242, any future date, any three digits. PayPal has sandbox accounts.
+- Apple Pay and Google Pay show in the Stripe form on devices that have them, once the site is on HTTPS.
+- WhatsApp messages leave out the session name on purpose. Meta charges for some messages; check its prices.
 - Keys are kept in `data/secrets.json` on the server and never sent to the browser. Don't share, upload or copy that file. Lock down the server it's on.
 - Set `SITE_URL=https://your-site` so links in emails are right.
 - Prices are worked out on the server. If a time is taken while someone is paying, they're refunded in full.

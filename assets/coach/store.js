@@ -92,7 +92,7 @@
     const rating = rate(rated), where = /meet\.google/.test(a.meetingLink) ? 'Google Meet' : /zoom\./.test(a.meetingLink) ? 'Zoom' : 'Video call';
     p.reviews = p.reviews.filter(r => !r.hidden && (r.words || r.video)).map(r => ({ name: r.name, stars: r.stars || 0, words: r.words, video: r.video || '', serviceId: r.serviceId || '' }));
     p.sections = p.sections.filter(k => !p.hidden.includes(k)); delete p.hidden; delete p.offer;
-    return { name: a.name, business: a.business, currency: a.currency, timezone: tz, takingBookings: a.takingBookings, today: first, now, services, slots, left, rating, where, whatsapp: p.whatsapp && a.phone ? a.phone.replace(/[^\d+]/g, '').replace(/^\+|^00/, '').replace(/^0/, '44') : '', offer: offer && { percent: offer.percent, ends: offer.ends, until: offer.until }, page: p };
+    return { name: a.name, business: a.business, currency: a.currency, timezone: tz, takingBookings: a.takingBookings, today: first, now, services, slots, left, rating, where, wa: !!(s.auto && s.auto.links && s.auto.links.whatsapp && s.auto.links.whatsapp.on && !s.auto.links.whatsapp.wait), whatsapp: p.whatsapp && a.phone ? a.phone.replace(/[^\d+]/g, '').replace(/^\+|^00/, '').replace(/^0/, '44') : '', offer: offer && { percent: offer.percent, ends: offer.ends, until: offer.until }, page: p };
   }
 
   /* ---- changing ---- */
@@ -144,6 +144,8 @@
   const slug = (l, v) => { const s = slugOf(v); return l.find(x => slugOf(x) === s) === v ? s : s + '-' + v.id; };
   const findSession = (l, k) => l.find(v => v.id === k) || l.find(v => slug(l, v) === k) || l.find(v => (v.old || []).includes(k));
   const mailOf = v => { v = text(v, 120); if (v && !/^\S+@\S+\.\S+$/.test(v)) fail('That email doesn\u2019t look right'); return v; };
+  /* a mobile number as WhatsApp wants it: country code first, digits only */
+  const mobile = (s, v) => { let d = text(v, 30).replace(/[^\d+]/g, ''); d = d.startsWith('+') ? d.slice(1) : d.startsWith('00') ? d.slice(2) : d.startsWith('0') && s.account.timezone === 'Europe/London' ? '44' + d.slice(1) : d; d = d.replace(/\D/g, ''); if (d.length < 9 || d.length > 15 || d[0] === '0') fail('Add your mobile number for WhatsApp, with the country code if it isn\u2019t a UK one'); return d; };
   const faqList = (l, n) => (Array.isArray(l) ? l : []).map(f => ({ q: text(f.q, 120), a: text(f.a, 600) })).filter(f => f.q && f.a).slice(0, n);
   function move(s, b, v, now) {
     if (b.status !== 'booked') fail('Only a booked session can be moved');
@@ -167,7 +169,7 @@
     'event.unlog': (s, p) => { s.auto.log = s.auto.log.filter(l => l.key !== p.key); },
     'event.stat': (s, p) => { const d = s.auto.stats[p.day] = s.auto.stats[p.day] || { v: 0, s: 0 }; d.v += p.v || 0; d.s += p.s || 0; const k = Object.keys(s.auto.stats).sort(); k.slice(0, Math.max(0, k.length - 800)).forEach(x => delete s.auto.stats[x]); },
     'event.meet': (s, p) => { const b = booking(s, p.id); b.link = p.link == null ? b.link : text(p.link, 500); b.meet = p.meet; },
-    'event.linked': (s, p, now) => { if (!Auto.LINKS.includes(p.name)) fail('Unknown connection'); s.auto.links[p.name] = p.on ? { on: true, note: text(p.note, 120), pub: text(p.pub, 200), test: !!p.test } : { on: false }; const k = p.name === 'make' ? 'make' : ['google', 'mail'].includes(p.name) ? 'mail' : ''; if (k && p.on && !(k === 'mail' && s.auto.since.mail && Auto.mailBy(s.auto) && s.auto.links[p.name === 'google' ? 'mail' : 'google'] && s.auto.links[p.name === 'google' ? 'mail' : 'google'].on)) s.auto.since[k] = now; },
+    'event.linked': (s, p, now) => { if (!Auto.LINKS.includes(p.name)) fail('Unknown connection'); s.auto.links[p.name] = p.on ? { on: true, note: text(p.note, 120), wait: !!p.wait, pub: text(p.pub, 200), test: !!p.test } : { on: false }; const k = p.name === 'make' || p.name === 'whatsapp' && p.on && !p.wait ? p.name : ['google', 'mail'].includes(p.name) ? 'mail' : ''; if (k && p.on && !(k === 'mail' && s.auto.since.mail && Auto.mailBy(s.auto) && s.auto.links[p.name === 'google' ? 'mail' : 'google'] && s.auto.links[p.name === 'google' ? 'mail' : 'google'].on)) s.auto.since[k] = now; },
     /* Done by the coach in the dashboard */
     addBooking: (s, p, now) => ({ bookingId: addBooking(s, p, now).id }),
     moveBooking: (s, p, now) => { move(s, booking(s, p.id), p.start, now); },
@@ -230,6 +232,8 @@
       ['subject', 'body'].forEach(f => { if (p[f] == null || !d[f]) return; const v = text(p[f], f === 'body' ? 2000 : 140); if (!v) fail('This can\u2019t be empty'); if (v === d[f]) delete r[f]; else r[f] = v; });
       s.auto.rules[p.k] = r;
     },
+    stopWhatsapp: (s, p) => { delete booking(s, p.id).wa; },
+    savePayLink: (s, p) => { s.account.paymentLink = link(p.url); },
     saveMeetBy: (s, p) => { s.auto.meetBy = p.by === 'zoom' ? 'zoom' : 'google'; },
     saveInvoice: (s, p) => {
       const i = s.auto.invoice, tax = ['none', 'VAT', 'GST'].includes(p.tax) ? p.tax : 'none', taxNo = text(p.taxNo, 30);
@@ -277,7 +281,7 @@
       if (!name) fail('Add your name'); if (!/^\S+@\S+\.\S+$/.test(email)) fail('That email doesn\u2019t look right');
       const until = actions['event.hold'](s, p, now).until, sv = byId(s.services, p.serviceId), price = priceOf(sv, offerOf(s, now));
       if (!(price > 0)) fail('This session is free');
-      return { until, amount: Math.round(price * 100), currency: s.account.currency.toLowerCase(), service: sv.name, start: new Date(toTs(p.day, p.time, s.account.timezone)).toISOString(), name, email, phone: text(c.phone, 30) };
+      return { until, amount: Math.round(price * 100), currency: s.account.currency.toLowerCase(), service: sv.name, start: new Date(toTs(p.day, p.time, s.account.timezone)).toISOString(), name, email, phone: text(c.phone, 30), wa: c.wa ? mobile(s, c.phone) : '' };
     },
     /* Step 2: the server calls this only after Stripe confirms the money. The same payment never books twice. */
     'event.paid': (s, p, now) => {
@@ -286,7 +290,7 @@
       const sv = byId(s.services, p.serviceId) || fail('taken'), t = when(p.start);
       if (clash(s, t, t + sv.minutes * MIN)) fail('taken');
       const b = addBooking(s, { client: { name: p.name, email: p.email, phone: p.phone }, serviceId: sv.id, start: Math.max(t, now), paid: true }, now, p.amount / 100);
-      b.start = new Date(t).toISOString(); b.stripeId = p.stripeId; b.web = true; if (p.captureId) b.captureId = text(p.captureId, 60);
+      b.start = new Date(t).toISOString(); b.stripeId = p.stripeId; b.web = true; if (/^\d{9,15}$/.test(p.wa || '')) b.wa = p.wa; if (p.captureId) b.captureId = text(p.captureId, 60);
       s.hours.holds = (s.hours.holds || []).filter(h => h.until > now && h.token !== p.token);
       notify(s, now, 'booking', b, { start: b.start });
       return booked(s, b);
@@ -306,11 +310,11 @@
       if (!s.page.published) fail('This page isn\u2019t open yet');
       if (!s.account.takingBookings) fail('New bookings are paused right now');
       const sv = s.services.find(v => v.id === p.serviceId && v.on) || fail('Pick a session');
-      const c = p.client || {}; if (!text(c.email)) fail('Add your email');
+      const c = p.client || {}; if (!text(c.email)) fail('Add your email'); const wa = c.wa ? mobile(s, c.phone) : '';
       const last = addDays(dayOf(now, s.account.timezone), s.hours.aheadDays);
       if (!isDay(p.day) || p.day > last || !openTimes(s, p.day, sv.minutes, now + s.hours.noticeHours * 36e5, null, activeHolds(s, now, p.token)).includes(p.time)) fail('That time has just gone. Please pick another.');
       const b = addBooking(s, { client: c, serviceId: sv.id, start: toTs(p.day, p.time, s.account.timezone), paid: false }, now, priceOf(sv, offerOf(s, now)));
-      b.web = true; s.hours.holds = (s.hours.holds || []).filter(h => h.until > now && h.token !== p.token);
+      b.web = true; if (wa) b.wa = wa; s.hours.holds = (s.hours.holds || []).filter(h => h.until > now && h.token !== p.token);
       const offer = offerOf(s, now); let to = sv.payLink || s.account.paymentLink; // Stripe fills in its own discount code from this
       if (to && offer && offer.code && /^https:\/\/buy\.stripe\.com\//.test(to)) to += (to.includes('?') ? '&' : '?') + 'prefilled_promo_code=' + encodeURIComponent(offer.code);
       notify(s, now, 'booking', b, { start: b.start });

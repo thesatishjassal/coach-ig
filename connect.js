@@ -1,4 +1,4 @@
-/* The connections: Stripe, PayPal, Google (Meet, Calendar, Gmail), Zoom, any email account, Make.com.
+/* The connections: Stripe, PayPal, Google (Meet, Calendar, Gmail), Zoom, any email account, WhatsApp, Make.com.
    Keys are kept in data/secrets.json on this server. They are never sent to the browser. */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), tls = require('tls');
@@ -126,6 +126,17 @@ module.exports = function ({ DATA, read, change, env, site }) {
     if (by === 'mail' && keys.mail) return smtp(keys.mail, m.to, mime(m, person(name, keys.mail.user)));
     throw new Error('No email account is connected');
   }
+  /* ---- WhatsApp Business: only messages Meta has approved, only to people who ticked the box ---- */
+  const graph = (method, where, o, k) => call('WhatsApp', base('graph', 'https://graph.facebook.com') + '/v26.0/' + where, js(method, (k || keys.whatsapp).token, o));
+  const names = Object.values(Auto.WA).map(w => w.name);
+  async function approved(k) { const r = await graph('GET', (k || keys.whatsapp).waba + '/message_templates?fields=name,status,language&limit=100', null, k); const l = (r.data || []).filter(t => names.includes(t.name) && t.language === 'en_GB'); return { have: l.map(t => t.name), ok: names.every(n => l.some(t => t.name === n && t.status === 'APPROVED')), no: l.some(t => t.status === 'REJECTED') }; }
+  const waNote = (r, num) => r.ok ? num : r.no ? 'Meta turned down a message. Check WhatsApp Manager.' : 'Waiting for Meta to approve your messages';
+  let waNext = 0;
+  async function waCheck(s) { // until Meta says yes, look every 10 minutes
+    const l = s.auto.links.whatsapp; if (!l || !l.on || !l.wait || !keys.whatsapp || Date.now() < waNext) return; waNext = Date.now() + 10 * MIN;
+    const r = await approved(); if (r.ok || waNote(r) !== l.note) change('event.linked', { name: 'whatsapp', on: true, wait: !r.ok, note: waNote(r, keys.whatsapp.number) });
+  }
+  const sendWa = m => graph('POST', keys.whatsapp.phone + '/messages', { messaging_product: 'whatsapp', to: m.to, type: 'template', template: { name: m.name, language: { code: 'en_GB' }, components: [{ type: 'body', parameters: m.params.map(text => ({ type: 'text', text })) }] } });
   const make = o => call('Make.com', env.TEST_API ? base('make') : keys.make.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(e => { if (e.status || !/didn/.test(e.message)) throw e; throw e; });
 
   /* ---- connect and disconnect, each checked with a real call before it's saved ---- */
@@ -135,7 +146,7 @@ module.exports = function ({ DATA, read, change, env, site }) {
       const pk = need(f.pk, /^pk_(test|live)_\w+$/, 'The publishable key starts with pk_'), sk = need(f.sk, /^(sk|rk)_(test|live)_\w+$/, 'The secret key starts with sk_');
       if (pk.split('_')[1] !== sk.split('_')[1]) throw say('One key is for testing and the other is live. Use two of the same kind.');
       await stripe('GET', 'balance', null, null, sk); const k = { pk, sk };
-      if (/^https:/.test(site())) { const h = await stripe('POST', 'webhook_endpoints', { url: site() + '/api/stripe', 'enabled_events[]': 'payment_intent.succeeded' }, null, sk).catch(() => null); if (h) { k.wh = h.secret; k.hook = h.id; } }
+      if (/^https:/.test(site())) { const h = await stripe('POST', 'webhook_endpoints', { url: site() + '/api/stripe', 'enabled_events[]': 'payment_intent.succeeded' }, null, sk).catch(() => null); if (h) { k.wh = h.secret; k.hook = h.id; } await stripe('POST', 'payment_method_domains', { domain_name: new URL(site()).hostname }, null, sk).catch(() => {}); } // lets Apple Pay and Google Pay show
       keys.stripe = k; return { note: sk.includes('_test_') ? 'Test mode. No real money moves.' : 'Live', pub: pk, test: sk.includes('_test_') };
     },
     async paypal(f) { const k = { id: need(f.id, /^[\w-]{20,}$/, 'Check the client ID'), secret: need(f.secret, /^[\w-]{20,}$/, 'Check the secret'), live: f.live === true }; ppToken = {}; await paypal('GET', '', null, null, k); keys.paypal = k; return { note: k.live ? 'Live' : 'Sandbox. No real money moves.', pub: k.id, test: !k.live }; },
@@ -143,6 +154,12 @@ module.exports = function ({ DATA, read, change, env, site }) {
     async mail(f) {
       const user = need(f.user, /^[^\s<>]+@[^\s<>]+\.[^\s<>]+$/, 'Check the email address'), host = need(f.host || 'smtp.gmail.com', env.TEST_SMTP ? /./ : /^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/i, 'Check the mail server'), k = { user, host, pass: need(f.pass, /\S/, 'Add the app password').replace(/^(\w{4}) (\w{4}) (\w{4}) (\w{4})$/, '$1$2$3$4') };
       await smtp(k); keys.mail = k; return { note: user };
+    },
+    async whatsapp(f) {
+      const k = { phone: need(f.phone, /^\d{6,20}$/, 'The phone number ID is all numbers. It isn\u2019t your phone number.'), waba: need(f.waba, /^\d{6,20}$/, 'The WhatsApp Business account ID is all numbers'), token: need(f.token, /^\S{20,}$/, 'Paste the access token') };
+      const n = await graph('GET', k.phone + '?fields=display_phone_number', null, k); k.number = n.display_phone_number || 'Connected';
+      const had = (await approved(k)).have; for (const w of Object.values(Auto.WA)) if (!had.includes(w.name)) await graph('POST', k.waba + '/message_templates', { name: w.name, language: 'en_GB', category: 'UTILITY', components: [{ type: 'BODY', text: w.text, example: { body_text: [w.eg] } }] }, k);
+      const r = await approved(k); keys.whatsapp = k; waNext = 0; return { note: waNote(r, k.number), wait: !r.ok };
     },
     async make(f) {
       const url = need(f.url, /^https:\/\/\S+$/, 'Paste the webhook address from Make.com'), h = new URL(url).hostname; if (!/(^|\.)(make\.com|zapier\.com)$/.test(h)) throw say('That isn\u2019t a Make.com or Zapier webhook address');
@@ -170,6 +187,7 @@ module.exports = function ({ DATA, read, change, env, site }) {
         again = false; let s = read(); const now = Date.now();
         s.auto.log.filter(l => l.status === 'sending' && Date.parse(l.at) < now - 5 * MIN).forEach(l => change('event.log', { key: l.key, status: 'failed', tries: 9, error: 'Stopped halfway, so it may have arrived' }));
         for (const b of s.bookings) if (Date.parse(b.start) > now - 864e5 && (b.meet ? !b.meet.gone && (b.status === 'cancelled' || b.meet.start !== b.start) : b.status === 'booked' && !b.link && Auto.meetBy(s.auto) && Auto.rule(s.auto, 'meet').on && Date.parse(b.start) > now)) await meeting(b.id).catch(e => console.error('Meeting:', e.message));
+        await waCheck(read()).catch(e => console.error(e.message));
         for (const j of Auto.due(read(), Date.now())) await deliver(j);
         for (const l of read().auto.log.filter(l => l.status === 'failed' && l.tries < 4 && Date.parse(l.at) < now - [0, 1, 10, 60][l.tries] * MIN)) await deliver(l);
       } while (again);
@@ -178,9 +196,10 @@ module.exports = function ({ DATA, read, change, env, site }) {
   async function deliver(j) {
     let s = read(); const b = s.bookings.find(x => x.id === j.bookingId); if (!b) return;
     if (j.kind === 'thanks' && !b.reviewKey) { change('reviewLink', { id: b.id }); s = read(); }
-    const m = j.kind === 'make' ? null : Auto.mail(s, j, site()), tries = (j.tries || 0) + 1, log = o => change('event.log', Object.assign({ key: j.key, kind: j.kind, event: j.event, bookingId: j.bookingId, clientId: j.clientId, tries }, o));
+    const w = j.kind.startsWith('wa:') && b.wa ? Auto.whatsapp(s, j) : null; if (j.kind.startsWith('wa:') && !w) return;
+    const m = j.kind === 'make' || w ? null : Auto.mail(s, j, site()), tries = (j.tries || 0) + 1, log = o => change('event.log', Object.assign({ key: j.key, kind: j.kind, event: j.event, bookingId: j.bookingId, clientId: j.clientId, tries }, o));
     log({ status: 'sending', error: '' });
-    try { if (m) await send(m); else await make(Auto.event(s, j, site())); log({ status: 'sent', error: '' }); }
+    try { if (w) await sendWa(w); else if (m) await send(m); else await make(Auto.event(s, j, site())); log({ status: 'sent', error: '' }); }
     catch (e) { log({ status: 'failed', error: e.message, tries: e.status >= 500 && e.status < 600 && e.service === 'Email' ? 9 : tries }); }
   }
   async function retry(key) { const l = read().auto.log.find(x => x.key === key); if (!l || l.status !== 'failed') throw say('There\u2019s nothing to send again'); await deliver(Object.assign({}, l, { tries: 0 })); }

@@ -17,7 +17,7 @@
     { k: 'cancelled', at: 'If something changes', label: 'Cancelled', sub: 'When a session is cancelled', subject: 'Cancelled: {session}, {date}', body: 'Hi {name},\n\nYour {session} on {date} at {time} has been cancelled. Reply to this email if you\u2019d like another time.\n\n{coach}' },
     { k: 'refunded', at: 'If something changes', label: 'Refund sent', sub: 'When you give the money back', subject: 'Your refund of {amount}', body: 'Hi {name},\n\nI\u2019ve refunded {amount} for your {session}. It can take a few days to reach your account.\n\n{coach}' }
   ];
-  const LINKS = ['stripe', 'paypal', 'google', 'zoom', 'mail', 'make'];
+  const LINKS = ['stripe', 'paypal', 'google', 'zoom', 'mail', 'whatsapp', 'make'];
   const blank = () => ({ rules: {}, links: {}, meetBy: '', since: {}, log: [], stats: {}, invoice: { on: true, legal: '', address: '', tax: 'none', taxNo: '', rate: 20, prefix: 'INV-', next: 1, nextCredit: 1 } });
   const fill = a => { const b = blank(); return Object.assign(b, a, { invoice: Object.assign(b.invoice, a && a.invoice) }); };
   const rule = (a, k) => Object.assign({ on: true }, RULES.find(r => r.k === k), a.rules[k]);
@@ -33,6 +33,17 @@
   const meetBy = a => ['google', 'zoom'].filter(k => a.links[k] && a.links[k].on).sort((x, y) => (y === a.meetBy) - (x === a.meetBy))[0] || '';
   const join = (s, b) => b.link || s.account.meetingLink;
   const payLink = (s, b) => ((s.services.find(v => v.id === b.serviceId) || {}).payLink) || s.account.paymentLink;
+
+  /* WhatsApp only allows messages it has approved, so these are fixed. No session name: a phone screen is easy to read over a shoulder. */
+  const WA = {
+    confirm: { name: 'falcoon_booked', text: 'Hi {{1}}, you\u2019re booked in with {{2}} on {{3}} at {{4}}.\n\nYour link to join: {{5}}\n\nSee you then.', eg: ['Maya', 'Hannah Whitlock', 'Tuesday 5 January', '10:00', 'https://meet.google.com/abc-defg-hij'] },
+    day: { name: 'falcoon_reminder', text: 'Hi {{1}}, a reminder that you\u2019re meeting {{2}} on {{3}} at {{4}}.\n\nYour link to join: {{5}}\n\nSee you then.', eg: ['Maya', 'Hannah Whitlock', 'Tuesday 5 January', '10:00', 'https://meet.google.com/abc-defg-hij'] },
+    hour: { name: 'falcoon_soon', text: 'Hi {{1}}, your session with {{2}} on {{3}} starts at {{4}}.\n\nYour link to join: {{5}}\n\nSee you soon.', eg: ['Maya', 'Hannah Whitlock', 'Tuesday 5 January', '10:00', 'https://meet.google.com/abc-defg-hij'] }
+  };
+  function whatsapp(s, job) {
+    const b = s.bookings.find(x => x.id === job.bookingId), c = s.clients.find(x => x.id === job.clientId);
+    return { to: b.wa, name: WA[job.kind.slice(3)].name, params: [first(c.name), s.account.name, fdate(s, b.start), ftime(s, b.start), join(s, b) || 'see your email'] };
+  }
 
   /* every email and event that should go out now and hasn't yet */
   function due(s, now) {
@@ -52,6 +63,12 @@
         if (on('day') && live && left <= DAY && left > 3 * HOUR && t - made > DAY) add('day', 'day:' + b.id + ':' + b.start, b);
         if (on('hour') && live && left <= HOUR && left > 0 && t - made > 2 * HOUR) add('hour', 'hour:' + b.id + ':' + b.start, b);
         const after = now - ends(b); if (on('thanks') && live && !b.reviewed && after >= HOUR && after < 2 * DAY && ends(b) >= from) add('thanks', 'thanks:' + b.id, b);
+      }
+      const w = a.links.whatsapp;
+      if (w && w.on && !w.wait && b.wa && c && live && left > 0) {
+        if (on('confirm') && recent(b.createdAt, a.since.whatsapp || Infinity)) add('wa:confirm', 'wa:confirm:' + b.id, b);
+        if (on('day') && left <= DAY && left > 3 * HOUR && t - made > DAY) add('wa:day', 'wa:day:' + b.id + ':' + b.start, b);
+        if (on('hour') && left <= HOUR && t - made > 2 * HOUR) add('wa:hour', 'wa:hour:' + b.id + ':' + b.start, b);
       }
       if (hook) {
         const ev = (name, at) => { if (T(at) >= makeFrom && T(at) > now - 3 * DAY && T(at) <= now) add('make', 'make:' + name + ':' + b.id + ':' + at, b, { event: name }); };
@@ -122,5 +139,5 @@
     let visits = 0, started = 0; Object.keys(st).forEach(d => { if (day(d) >= a && day(d) < z) { visits += st[d].v || 0; started += st[d].s || 0; } });
     return { money: sum(kept), payments: kept.length, refunds: sum(back), visits, started, booked: s.bookings.filter(b => b.web && inside(b.createdAt)).length, kinds: Object.values(kinds).sort((x, y) => y.money - x.money), clients: who.size, again, each: who.size ? sum(kept) / who.size : 0, sessions: past.length, missed: missed.length, hours: past.filter(b => b.status !== 'no-show').reduce((n, b) => n + b.minutes, 0) / 60, tax: kept.reduce((n, b) => n + (b.invoice && b.invoice.tax ? b.invoice.tax.amount : 0), 0) };
   }
-  return { RULES, LINKS, TAX, blank, fill, rule, due, event, mail, mailBy, meetBy, ics, invoiceFor, creditFor, invoice, report };
+  return { WA, whatsapp, RULES, LINKS, TAX, blank, fill, rule, due, event, mail, mailBy, meetBy, ics, invoiceFor, creditFor, invoice, report };
 });
