@@ -10298,5 +10298,20 @@
       "total": 55,
       "tax": null
     }
+  },
+  {
+    "id": "b313",
+    "clientId": "c17",
+    "serviceId": "s1",
+    "service": "First consultation",
+    "start": "2026-12-31T13:00:00.000Z",
+    "minutes": 60,
+    "price": 60,
+    "status": "booked",
+    "payment": "unpaid",
+    "paidAt": null,
+    "link": "",
+    "createdAt": "2026-12-25T12:44:51.665Z",
+    "web": true
   }
 ]
