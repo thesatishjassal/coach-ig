@@ -5,11 +5,44 @@ For a coach who sells 1:1 consultations. Every screen reads from the files in `d
 ## Run it
 Needs Node 18 or newer. Nothing to install.
 
-    node server.js             then open http://localhost:4000
-    node seed.js --empty       clear the sample people, ready for a real coach
+    node server.js --demo      on your own computer: adds "Open the sample coach" and practice connections
+    node server.js             the real thing
+    node seed.js --empty       clear the sample people
     node seed.js               put fresh sample records back, dated around today
 
-Both seed commands replace what is in `data/`.
+Both seed commands replace the first coach and Falcoon's list in `data/`. Coaches who registered keep their own files.
+
+## Where everything is
+| Address | Who | What |
+|---|---|---|
+| `/register` | New coach | Name, email, password, or Sign up with Google |
+| `/login`, `/forgot` | Coach | Log in, or get a new password by email |
+| `/their-name/setup` | Coach | Four short steps: about you, first session, get paid, meet clients |
+| `/their-name/` | Coach | Their dashboard. Nobody else can open it |
+| `/their-name/connect` | Coach | Connections: press Connect and log in |
+| `/their-name/photos` | Coach | Their photo and one for each session |
+| `/their-name/page` | Everyone | Their landing page |
+| `/admin` | Falcoon | Your own dashboard, with your own password |
+
+A new coach registers, does the four steps, and shows up in the admin list as waiting for approval. Their page opens to visitors when you put them live. Until then only they can see it.
+
+**A login for a coach who was here before:** `node accounts.js hannah@example.com k1` prints a link to send them. `k1` is the first coach.
+
+## Connect buttons (Falcoon sets these up once)
+Coaches never see a key. Falcoon registers one app with each company and puts its keys in `.env` (copy `.env.example`). Until one is filled in, coaches see Coming soon next to it. Replace `https://your-site` with your address.
+
+| | What Falcoon does | Return address to add there |
+|---|---|---|
+| Google | In Google Cloud, switch on the Calendar and Gmail APIs and make a Web application client with the scopes `calendar.events` and `gmail.send`. Then send it to Google to be verified. Until then only test users you add can connect, and they sign in again every 7 days | `https://your-site/auth/google/back` and `https://your-site/connect/google/back` |
+| Stripe | Turn on Connect, then OAuth in its onboarding options, and copy the client ID. Add a webhook for connected accounts to `https://your-site/api/stripe/coaches` with `payment_intent.succeeded` and `account.application.deauthorized` | `https://your-site/connect/stripe/back` |
+| PayPal | Sandbox works with a developer account. For real payments PayPal has to approve Falcoon as a partner first | None. It's sent each time |
+| Zoom | Make a General app, user-managed, with scopes to create, update and delete a meeting. Zoom reviews it before people outside your account can use it | `https://your-site/connect/zoom/back` |
+| Email | An address and app password for Falcoon. Replies go to the coach | None |
+| WhatsApp | One Falcoon number for every coach, with a permanent access token. Meta charges Falcoon for these messages | None |
+
+Payments go straight into the coach's own Stripe or PayPal account. Falcoon takes no cut of them.
+
+**Changed from before:** the Stripe keys in `.env` are now Falcoon's own and only work together with a coach's connected account. `COACH_PASSWORD` isn't used any more. Anyone who pasted their own keys earlier stays connected.
 
 ## Falcoon admin dashboard
 Open `http://localhost:4000/admin`. This one is for Falcoon, not the coach.
@@ -20,9 +53,9 @@ Open `http://localhost:4000/admin`. This one is for Falcoon, not the coach.
 - **Falcoon fees**: one is added each month for every live coach. Nothing is charged automatically; mark it paid when the money arrives.
 - Switching a coach off closes their page and stops new bookings. Sessions already booked still go ahead, and the coach can still sign in.
 
-Set `ADMIN_PASSWORD` as well as `COACH_PASSWORD` when it's online, and make them different. Without it, `/admin` stays closed.
+Set `ADMIN_PASSWORD` in `.env`. Without it, `/admin` stays closed (except with `--demo`).
 
-This copy still runs one real coach (Hannah, in the sample data). The other coaches are records in `data/admin.json`, so their switches change the list but no real page until the shared database is built. The rules are in `assets/coach/adm.js`.
+Coaches who register are real: their switches open and close their page. The other sample coaches are only records in `data/admin.json`. The rules are in `assets/coach/adm.js`.
 
 ## The data
 | File | What it holds |
@@ -35,14 +68,17 @@ This copy still runs one real coach (Hannah, in the sample data). The other coac
 | `page.json` | The landing page: type of coach, photo, the order of its parts, and any wording the coach changed |
 | `auto.json` | Automation settings and wording, what was sent, invoice settings, daily visit counts |
 | `admin.json` | Falcoon's list of coaches, approvals, monthly fees and activity |
-| `secrets.json` | The keys for connected accounts. Made by the server. Keep it private |
+| `secrets.json` | What a coach allowed when they connected. Made by the server. Keep it private |
+| `accounts.json` | Logins. Passwords are stored scrambled, never as typed. Keep it private |
+| `coaches/` | One folder for each coach who registered, with these same files. The first coach uses `data/` itself |
 | `notifications.json` | What happened, when, read or not |
 
 Income, comparisons, the chart, client totals and the to-do list are worked out from `bookings.json`. No figure is typed in by hand.
 
 ## The coach's landing page
-Open `http://localhost:4000/page`. This is the link the coach shares. It needs no password and shows no client details.
+Each coach has their own, such as `http://localhost:4000/hannah-whitlock/page`. This is the link the coach shares. (`/page` still opens the first coach’s.) It needs no password and shows no client details.
 
+- The first section is plain white with the coach’s photo in an ordinary frame (`assets/start/top.css` and `top.js`). Any phone photo works. With no photo it shows only the words.
 - `/page` is one long sales page: the hook, how the client feels, who the coach is, what they'll work on, sessions, how it works, reviews, questions, and a last call to book.
 - `/page/first-consultation` is one session's own page, made from its name. Add a session and its page exists. Send these links straight to clients or use them in ads: each has its own title, picture and text when shared. If the coach renames a session, the old link still works.
 - On plain hosting without `server.js`, the session address is `page.html#first-consultation`.
@@ -67,12 +103,12 @@ Everything is switched on in the dashboard. No code.
 
 | Connect | What it does | What the coach needs |
 |---|---|---|
-| Stripe | Card payment in the booking window, one-tap refunds. Its webhook is set up for you when the site is on HTTPS | Publishable and secret key |
-| PayPal | A PayPal button beside the card, one-tap refunds | Client ID and secret |
-| Google | A new Meet link per booking, calendar events, emails from their Gmail | One sign-in (see below) |
-| Zoom | A new Zoom link per booking | A Server-to-Server OAuth app with scopes to create, update and delete a meeting |
-| Gmail or other email | Sends the emails | Email address and an app password. Port 465 |
-| WhatsApp | Sends the confirmation and both reminders to clients who tick the box when booking. The three messages are sent to Meta for approval by itself | Phone number ID, WhatsApp Business account ID and a permanent access token |
+| Stripe | Card payment in the booking window, one-tap refunds | Log in to Stripe, or make an account there |
+| PayPal | A PayPal button beside the card, one-tap refunds | Log in to PayPal with a business account |
+| Google | A new Meet link per booking, calendar events, emails from their Gmail | Log in to Google |
+| Zoom | A new Zoom link per booking | Log in to Zoom |
+| Email | Sends the emails from Falcoon’s address, if they don’t connect Google | One tap |
+| WhatsApp | Sends the confirmation and both reminders to clients who tick the box when booking. The three messages are sent to Meta for approval by itself | One tap |
 | Another payment link | For any other provider. Shown after booking when Stripe and PayPal aren't connected | A link |
 | Make.com | Receives `booked`, `paid`, `moved`, `cancelled`, `refunded` and `finished`, with the client and session | A Custom webhook address (Zapier works too) |
 
@@ -84,14 +120,7 @@ Then it runs like this: visit, pick a time, pay, private meeting link, confirmat
 - Apple Pay and Google Pay show in the Stripe form on devices that have them, once the site is on HTTPS.
 - WhatsApp messages leave out the session name on purpose. Meta charges for some messages; check its prices.
 - Keys are kept in `data/secrets.json` on the server and never sent to the browser. Don't share, upload or copy that file. Lock down the server it's on.
-- Set `SITE_URL=https://your-site` so links in emails are right.
 - Prices are worked out on the server. If a time is taken while someone is paying, they're refunded in full.
-
-**Connect Google (you do this once for all coaches)**
-1. In Google Cloud, make a project, switch on the Google Calendar API and Gmail API, and make an OAuth client of type Web application.
-2. Add `https://your-site/connect/google/back` as an authorised redirect address.
-3. Add the scopes `calendar.events` and `gmail.send`, then start the server with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-4. While the app is in Testing, only the test users you add can connect, and they have to sign in again every 7 days. Send it to Google for verification before real coaches use it.
 
 ## Invoices and the business report
 - Every payment gets the next invoice number by itself. Every refund gets a credit note. The details are copied in when it's made, so old invoices never change.
@@ -101,9 +130,9 @@ Then it runs like this: visit, pick a time, pay, private meeting link, confirmat
 - Download for your accountant gives a CSV with invoice numbers and tax.
 
 ## Bookings from other tools
-The landing page above needs none of this. Use it for Make.com or a payment webhook. Each one changes the data and adds a notification. Start the server with `EVENTS_KEY=your-long-key node server.js`.
+The landing page above needs none of this. Use it for Make.com or a payment webhook. Each one changes the data and adds a notification. Set `EVENTS_KEY` in `.env`.
 
-    POST /api/events     headers: x-key: your-long-key, Content-Type: application/json
+    POST /their-name/api/events     headers: x-key: your-long-key, Content-Type: application/json
     { "type": "booking", "client": { "name": "", "email": "", "phone": "" }, "serviceId": "s1", "start": "2027-01-05T10:00:00Z", "paid": true }
     { "type": "payment", "bookingId": "b12" }
     { "type": "move",    "bookingId": "b12", "start": "2027-01-06T10:00:00Z" }
@@ -115,8 +144,10 @@ Send it from a server, never from the public page itself, or visitors could read
 
 ## Putting it online
 - Don't upload `data/` with real clients to Vercel or any public host. Anyone could open those files.
-- `server.js` keeps `data/` private and won't run on a public address without a password: `COACH_PASSWORD=... HOST=0.0.0.0 node server.js`. Put it behind HTTPS.
-- It holds one coach. Many coaches need the database and logins.
+- Fill in `SITE_URL` (starting with https://) and `ADMIN_PASSWORD` in `.env`, set `HOST=0.0.0.0`, and put it behind HTTPS. It won't start on a public address without them.
+- It has to keep running and needs a disk that lasts, so use a VPS, not Vercel.
+- Back up the whole `data/` folder. It's the only copy of everyone's bookings and logins.
+- Files are fine for the first coaches. Move to a database before there are many.
 
 ## Look
 Light, Dark or Match device is in Settings, and is remembered on each device. All colours and shadows are at the top of `assets/coach/app.css`.

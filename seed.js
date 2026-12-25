@@ -29,6 +29,7 @@
     const account = { name: empty ? 'Your name' : 'Hannah Whitlock', business: empty ? '' : 'Whitlock Nutrition', email: empty ? '' : 'hannah@example.com', phone: empty ? '' : '07700 900100',
       timezone: tz, currency: 'GBP', takingBookings: true, meetingLink: empty ? '' : 'https://meet.google.com/abc-defg-hij', paymentLink: empty ? '' : 'https://buy.stripe.com/example',
       cards: { booking: true, payment: true, moved: true, cancelled: true, soon: true, review: true } };
+    if (empty) services.forEach(v => { v.image = ''; v.video = ''; }); // the coach's own photos go here
     if (empty) return { account, services, hours, clients: [], bookings: [], notifications: [], page: Types.blank('nutrition'), auto: Auto.blank() };
 
     /* Marked as samples on purpose: a coach's page should only ever show real clients' words. */

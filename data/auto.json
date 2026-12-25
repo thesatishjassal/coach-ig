@@ -1,6 +1,14 @@
 {
   "rules": {},
-  "links": {},
+  "links": {
+    "stripe": {
+      "on": true,
+      "note": "Practice only. Nothing is really connected.",
+      "wait": false,
+      "pub": "",
+      "test": false
+    }
+  },
   "meetBy": "",
   "since": {},
   "log": [],
