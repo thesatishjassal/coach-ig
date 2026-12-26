@@ -60,7 +60,7 @@
     booked: (c, b) => 'Hi ' + first(c) + ', you\u2019re booked in for your ' + b.service.toLowerCase() + ' on ' + on(b) + '.' + (joinLink(b) ? ' Join here: ' + joinLink(b) : '') + sign()
   };
   /* the public address of the page, or of one session */
-  const pageUrl = v => new URL(Api.saves ? 'page' + (v ? '/' + Store.slug(S.services, v) : '') : 'page.html' + (v ? '#' + Store.slug(S.services, v) : ''), location.href.split(/[?#]/)[0]).href;
+  const pageUrl = v => new URL(Api.saves ? 'page' + (v ? '/' + Store.slug(S.services, v) : '') : 'page.html' + (v ? '#' + Store.slug(S.services, v) : ''), document.baseURI).href;
   const joinLink = b => b.link || S.account.meetingLink;
   const ext = (url, label, cls) => url ? '<a class="btn ' + (cls || '') + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + label + '</a>' : '';
   const message = (c, kind, b, cls) => { const t = words[kind](c, b); return wa(c, t) ? ext(wa(c, t), 'WhatsApp ' + esc(first(c)), cls) : ext(mail(c, t), 'Email ' + esc(first(c)), cls); };
@@ -334,7 +334,7 @@
     '<fieldset class="two-way tax"><legend class="lab">Do you charge tax?</legend>' + [['none', 'No'], ['VAT', 'VAT (UK)'], ['GST', 'GST']].map(o => '<label><input type="radio" name="tax" value="' + o[0] + '"' + (o[0] === i.tax ? ' checked' : '') + '><span>' + o[1] + '</span></label>').join('') + '</fieldset><p class="mute small" style="margin:10px 0 16px">Not registered for VAT or GST? Choose No. If you\u2019re not sure, ask an accountant before you switch it on.</p><div data-tax' + (taxed ? '' : ' hidden') + '><div class="pair">' + field('Tax number', 'taxNo', i.taxNo, 'maxlength="30"') + field('Rate (%)', 'rate', i.rate, 'type="number" min="0" max="50" step="0.1"') + '</div><p class="mute small" style="margin-bottom:16px">Your prices already include it. A \u00a360 session stays \u00a360.</p></div>' + fold('Invoice numbers', field('Starts with', 'prefix', i.prefix, 'maxlength="12"', 'The next one is ' + esc(i.prefix) + String(i.next).padStart(4, '0') + '.')) + saveBar + '</form>' + '<div class="under"><button class="text" data-do="invoice" data-id="">See the latest invoice</button></div>'; };
   function openInvoice(id, credit) {
     const b = id ? byId(S.bookings, id) : S.bookings.filter(b => b.invoice).sort((x, y) => x.invoice.at < y.invoice.at ? 1 : -1)[0]; if (!b || !b.invoice) return tell('Your first invoice appears after your first payment');
-    open(ptop(credit ? 'Credit note ' + esc(b.credit.no) : 'Invoice ' + esc(b.invoice.no), esc(client(b.clientId).name)) + '<div class="paper"><iframe title="Invoice" data-paper></iframe></div><div class="acts"><button class="btn main" data-do="print">Save as PDF or print</button>' + (Api.saves ? '<button class="btn" data-do="copy" data-v="' + esc(new URL('invoice/' + b.invoice.key + (credit ? '?credit=1' : ''), location.href.split(/[?#]/)[0]).href) + '">Copy link</button>' : '') + (b.credit ? '<button class="btn wide" data-do="invoice" data-id="' + b.id + '" data-credit="' + (credit ? '' : 1) + '">' + (credit ? 'See the invoice' : 'See the credit note') + '</button>' : '') + '</div>', 'full');
+    open(ptop(credit ? 'Credit note ' + esc(b.credit.no) : 'Invoice ' + esc(b.invoice.no), esc(client(b.clientId).name)) + '<div class="paper"><iframe title="Invoice" data-paper></iframe></div><div class="acts"><button class="btn main" data-do="print">Save as PDF or print</button>' + (Api.saves ? '<button class="btn" data-do="copy" data-v="' + esc(new URL('invoice/' + b.invoice.key + (credit ? '?credit=1' : ''), document.baseURI).href) + '">Copy link</button>' : '') + (b.credit ? '<button class="btn wide" data-do="invoice" data-id="' + b.id + '" data-credit="' + (credit ? '' : 1) + '">' + (credit ? 'See the invoice' : 'See the credit note') + '</button>' : '') + '</div>', 'full');
     $('[data-paper]').srcdoc = Auto.invoice(S, b, credit).replace('</style>', 'button{display:none}main{padding:26px 22px}</style>');
   }
   /* one step: its words, and exactly what the client gets */
@@ -637,7 +637,7 @@
 
   (async function () {
     try { take(await Api.load()); }
-    catch (e) { main.innerHTML = '<h1>The dashboard can\u2019t find its data</h1><p class="empty">Open a terminal in this folder, run <b>node server.js</b>, then go to <b>http://localhost:4000</b>.</p>'; return; }
+    catch (e) { main.innerHTML = '<h1>The dashboard can\u2019t find its data</h1><p class="empty">Open a terminal in this folder, run <b>npm run dev</b>, then go to <b>http://localhost:3000</b>.</p>'; return; }
     draw(); collect(); setInterval(refresh, 10000);
   })();
 })();

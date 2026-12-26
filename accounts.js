@@ -81,6 +81,6 @@ if (require.main === module) {
   if (!email || !id) { console.log('Use it like this:  node accounts.js hannah@example.com k1'); process.exit(1); }
   try {
     if (!A.coach(id)) { if (id !== 'k1') throw say('There is no coach ' + id); A.addCoach(JSON.parse(fs.readFileSync(path.join(DATA, 'account.json'), 'utf8')).name, 'k1'); }
-    console.log('Send this link to the coach. It works once, for 2 days:\n' + (process.env.SITE_URL || 'http://localhost:4000').replace(/\/+$/, '') + '/reset#' + A.invite(email, id));
+    console.log('Send this link to the coach. It works once, for 2 days:\n' + (process.env.SITE_URL || 'http://localhost:3000').replace(/\/+$/, '') + '/reset#' + A.invite(email, id));
   } catch (e) { console.error(e.message); process.exit(1); }
 }

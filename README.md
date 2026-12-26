@@ -3,28 +3,47 @@
 For a coach who sells 1:1 consultations. Every screen reads from the files in `data/`, and every change is saved back to them.
 
 ## Run it
-Needs Node 18 or newer. Nothing to install.
+Needs Node 20.9 or newer and npm.
 
-    node server.js --demo      on your own computer: adds "Open the sample coach" and practice connections
-    node server.js             the real thing
+    npm install
+    Copy-Item .env.example .env
+    npm run dev
+
+The Next.js site runs at `http://localhost:3000`; the existing data and integrations service runs privately at `http://127.0.0.1:4000`. `FALCOON_API_URL` in `.env` controls where Next.js forwards API and OAuth requests. For a local demo, set `FALCOON_DEMO=1` in `.env`. For a production build, run `npm run build` and then `npm start`; both services must stay running and share the same persistent `data/` directory.
+
     node seed.js --empty       clear the sample people
     node seed.js               put fresh sample records back, dated around today
 
 Both seed commands replace the first coach and Falcoon's list in `data/`. Coaches who registered keep their own files.
 
+## Project structure and checks
+| Path | Responsibility |
+|---|---|
+| `src/app/` | Next.js App Router pages for sign-in, coach dashboards, admin, and public booking pages |
+| `src/components/auth/` | Native Next.js sign-in, registration, password reset, and admin forms with coaching illustrations |
+| `src/components/LegacyScreen.tsx` | Loads the remaining existing dashboard, account, and public-page screens |
+| `src/lib/` | Backend rewrites and ordered browser-script entry points |
+| `assets/` | Source for the existing browser UI and shared business rules |
+| `public/assets/` | Static assets served by Next.js; synchronized from `assets/` before dev, build, and start |
+| `server.js`, `connect.js`, `accounts.js` | Persistent data, authentication, bookings, and third-party integrations |
+
+Run `npm test`, `npm run lint`, and `npm run typecheck` before shipping. The existing data service remains separate so its file-backed records, OAuth credentials, and payment integrations stay server-side.
+
 ## Where everything is
 | Address | Who | What |
 |---|---|---|
 | `/register` | New coach | Name, email, password, or Sign up with Google |
-| `/login`, `/forgot` | Coach | Log in, or get a new password by email |
+| `/login`, `/register`, `/forgot`, `/reset` | Coach | Sign in, create an account, or securely reset a password |
 | `/their-name/setup` | Coach | Four short steps: about you, first session, get paid, meet clients |
 | `/their-name/` | Coach | Their dashboard. Nobody else can open it |
 | `/their-name/connect` | Coach | Connections: press Connect and log in |
 | `/their-name/photos` | Coach | Their photo and one for each session |
 | `/their-name/page` | Everyone | Their landing page |
-| `/admin` | Falcoon | Your own dashboard, with your own password |
+| `/admin/login`, `/admin` | Falcoon | Sign in to your own dashboard |
 
 A new coach registers, does the four steps, and shows up in the admin list as waiting for approval. Their page opens to visitors when you put them live. Until then only they can see it.
+
+Sign-in, registration, and password-reset screens are rendered by Next.js components. The private API service handles authentication and returns redirects; it no longer serves the old `start.html` page.
 
 **A login for a coach who was here before:** `node accounts.js hannah@example.com k1` prints a link to send them. `k1` is the first coach.
 
@@ -45,7 +64,7 @@ Payments go straight into the coach's own Stripe or PayPal account. Falcoon take
 **Changed from before:** the Stripe keys in `.env` are now Falcoon's own and only work together with a coach's connected account. `COACH_PASSWORD` isn't used any more. Anyone who pasted their own keys earlier stays connected.
 
 ## Falcoon admin dashboard
-Open `http://localhost:4000/admin`. This one is for Falcoon, not the coach.
+Open `http://localhost:3000/admin`. This one is for Falcoon, not the coach.
 
 - **Home**: who is waiting for approval, money this month and over 12 months, what needs a look, top coaches.
 - **Coaches**: search, open a full profile, and switch a page on or off. New coaches go Waiting for approval, Setting up (four steps), Live.
@@ -76,7 +95,7 @@ Coaches who register are real: their switches open and close their page. The oth
 Income, comparisons, the chart, client totals and the to-do list are worked out from `bookings.json`. No figure is typed in by hand.
 
 ## The coach's landing page
-Each coach has their own, such as `http://localhost:4000/hannah-whitlock/page`. This is the link the coach shares. (`/page` still opens the first coach’s.) It needs no password and shows no client details.
+Each coach has their own, such as `http://localhost:3000/hannah-whitlock/page`. This is the link the coach shares. (`/page` still opens the first coach’s.) It needs no password and shows no client details.
 
 - The first section is plain white with the coach’s photo in an ordinary frame (`assets/start/top.css` and `top.js`). Any phone photo works. With no photo it shows only the words.
 - `/page` is one long sales page: the hook, how the client feels, who the coach is, what they'll work on, sessions, how it works, reviews, questions, and a last call to book.
@@ -144,7 +163,7 @@ Send it from a server, never from the public page itself, or visitors could read
 
 ## Putting it online
 - Don't upload `data/` with real clients to Vercel or any public host. Anyone could open those files.
-- Fill in `SITE_URL` (starting with https://) and `ADMIN_PASSWORD` in `.env`, set `HOST=0.0.0.0`, and put it behind HTTPS. It won't start on a public address without them.
+- Fill in `SITE_URL` (starting with https://) and `ADMIN_PASSWORD` in `.env`, keep the API service bound to its private address (`HOST=127.0.0.1` by default), and put the Next.js service behind HTTPS. Set `FALCOON_API_URL` to the API service's internal origin if it isn't on the same machine. It won't start on a public address without the HTTPS URL and admin password.
 - It has to keep running and needs a disk that lasts, so use a VPS, not Vercel.
 - Back up the whole `data/` folder. It's the only copy of everyone's bookings and logins.
 - Files are fine for the first coaches. Move to a database before there are many.
@@ -153,4 +172,4 @@ Send it from a server, never from the public page itself, or visitors could read
 Light, Dark or Match device is in Settings, and is remembered on each device. All colours and shadows are at the top of `assets/coach/app.css`.
 
 ## Moving to your API
-The screens only talk to `assets/coach/api.js` (`load` and `send`). Point those at your API. The rules for each action are in `assets/coach/store.js`, the automatic emails, invoices and report in `assets/coach/auto.js`, and the calls to Stripe, PayPal, Google, Zoom, email and Make.com in `connect.js`.
+The screens only talk to `assets/coach/api.js` (`load` and `send`). Next.js forwards those calls to the backend configured by `FALCOON_API_URL`; no provider secret is exposed to browser code. The rules for each action are in `assets/coach/store.js`, the automatic emails, invoices and report in `assets/coach/auto.js`, and the calls to Stripe, PayPal, Google, Zoom, email and Make.com in `connect.js`.

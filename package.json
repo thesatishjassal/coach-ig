@@ -1,0 +1,33 @@
+{
+  "name": "falcoon-coach",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/sync-assets.js",
+    "dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors cyan,magenta \"next dev\" \"node server.js\"",
+    "prebuild": "node scripts/sync-assets.js",
+    "build": "next build",
+    "prestart": "node scripts/sync-assets.js",
+    "start": "concurrently --kill-others-on-fail --names web,api --prefix-colors cyan,magenta \"next start\" \"node server.js\"",
+    "start:web": "next start",
+    "start:api": "node server.js",
+    "lint": "eslint src next.config.ts vitest.config.mts eslint.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.7",
+    "concurrently": "^9.2.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "typescript": "^5.8.3",
+    "vitest": "^4.1.12"
+  }
+}

@@ -237,7 +237,7 @@
   }
   document.addEventListener('visibilitychange', refresh);
   (async function () {
-    try { S = await Data.load(); live = JSON.stringify(S); } catch (e) { main.innerHTML = '<h1>The admin dashboard can\u2019t find its data</h1><p class="empty">Open a terminal in this folder, run <b>node server.js</b>, then go to <b>http://localhost:4000/admin</b>.</p>'; return; }
+    try { S = await Data.load(); live = JSON.stringify(S); } catch (e) { main.innerHTML = '<h1>The admin dashboard can\u2019t find its data</h1><p class="empty">Open a terminal in this folder, run <b>npm run dev</b>, then go to <b>http://localhost:3000/admin</b>.</p>'; return; }
     draw(); setInterval(refresh, 15000);
   })();
 })();

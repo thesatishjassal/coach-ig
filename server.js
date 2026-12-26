@@ -1,6 +1,7 @@
-/* node server.js          ->  http://localhost:4000
+/* npm run dev starts Next.js and this data/API service.
+   node server.js          ->  http://localhost:4000 (API service)
    node server.js --demo   the same, with a button that opens the sample coach and practice connections. Only for your own computer.
-   Reads and saves data/*.json. No packages to install. Settings go in a file called .env (copy .env.example).
+   Reads and saves data/*.json. Settings go in a file called .env (copy .env.example).
 
    Where things are
      /register  /login  /forgot     a coach makes an account or logs in (email and password, or Google)
@@ -11,12 +12,12 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 try { fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/).forEach(l => { const m = /^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(l); if (m && m[2] && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, '$2'); }); } catch (e) { if (e.code !== 'ENOENT') throw e; }
 const S = require('./assets/coach/store.js'), Types = require('./assets/coach/types.js'), Auto = require('./assets/coach/auto.js'), Adm = require('./assets/coach/adm.js');
-const env = process.env, { ADMIN_PASSWORD = '', EVENTS_KEY = '', HOST = '127.0.0.1', PORT = 4000 } = env, DEMO = process.argv.includes('--demo');
+const env = process.env, { ADMIN_PASSWORD = '', EVENTS_KEY = '', HOST = '127.0.0.1', PORT = 4000 } = env, DEMO = process.argv.includes('--demo') || env.FALCOON_DEMO === '1';
 const DATA = env.DATA_DIR || path.join(__dirname, 'data'), HOME = ['127.0.0.1', 'localhost', '::1'].includes(HOST);
 if (DEMO && !HOME) { console.error('--demo is only for your own computer. Leave out HOST, or leave out --demo.'); process.exit(1); }
 if (!HOME && (!ADMIN_PASSWORD || !/^https:\/\//.test(env.SITE_URL || ''))) { console.error('To run online, set ADMIN_PASSWORD and SITE_URL (starting with https://) in .env first.'); process.exit(1); }
 const A = require('./accounts.js')(DATA), say = A.say;
-const ROOT = (env.SITE_URL || 'http://localhost:' + PORT).replace(/\/+$/, ''), COOKIE = /^https:/.test(ROOT) ? '__Host-falcoon' : 'falcoon';
+const ROOT = (env.SITE_URL || 'http://localhost:3000').replace(/\/+$/, ''), COOKIE = /^https:/.test(ROOT) ? '__Host-falcoon' : 'falcoon';
 
 /* ---- one coach: their own folder, connections and counts. k1, the first coach, uses data/ itself; the rest are in data/coaches/ ---- */
 const made = new Map(), dirOf = id => id === 'k1' ? DATA : path.join(DATA, 'coaches', id);
@@ -176,7 +177,7 @@ http.createServer((req, res) => {
   const guard = fn => { try { fn(); } catch (e) { if (!e.expected) console.error(e); json(res, e.expected ? 400 : 500, { error: e.expected ? e.message : 'Something went wrong while saving' }); } };
   const go = to => { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' }); res.end(); };
   const isJson = () => /^application\/json/.test(req.headers['content-type'] || '') || (json(res, 415, { error: 'Send JSON' }), false);
-  const asset = u => fs.readFile(path.join(__dirname, u), (e, buf) => e ? send(res, 404, 'Not found', 'text/plain') : send(res, 200, buf, TYPES[path.extname(u)] || 'application/octet-stream'));
+  const asset = u => { const file = u.startsWith('/assets/') ? path.join(__dirname, 'public', u) : path.join(__dirname, u); fs.readFile(file, (e, buf) => e ? send(res, 404, 'Not found', 'text/plain') : send(res, 200, buf, TYPES[path.extname(u)] || 'application/octet-stream')); };
   const home = u => { const c = A.coach(u.coach), s = coach(c.id); return '/' + c.slug + (s.read().page.published ? '/' : '/setup'); };
   try {
     /* /hannah-whitlock/... belongs to that coach. Calls without the name (older links) use the page they came from, then who is signed in. */
@@ -187,7 +188,7 @@ http.createServer((req, res) => {
 
   /* ---- making an account and logging in ---- */
   if (!slug) {
-    if (req.method === 'GET' && ['/register', '/login', '/forgot', '/reset', '/admin/login'].includes(url)) { const u = userOf(req); return u && url !== '/reset' && url !== '/admin/login' ? go(home(u)) : asset('/start.html'); }
+    if (req.method === 'GET' && ['/register', '/login', '/forgot', '/reset', '/admin/login'].includes(url)) { const u = userOf(req); if (u && url !== '/reset' && url !== '/admin/login') return go(home(u)); return send(res, 204, '', 'text/plain'); }
     if (req.method === 'GET' && url === '/') { const u = userOf(req); return go(u ? home(u) : '/login'); }
     if (req.method === 'GET' && url === '/auth/can') return json(res, 200, { google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), sample: DEMO && !!A.coach('k1') });
     if (req.method === 'POST' && url.startsWith('/auth/')) {
@@ -260,7 +261,7 @@ http.createServer((req, res) => {
     send(res, 200, fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8').replace('<head>', '<head>\n<base href="' + (key ? '../' : './') + '" />').replace('<script src', () => '<script>window.PAGE_PATHS = 1; window.FALCOON = ' + JSON.stringify(topOf(k, s, p, open, owner, !!key)).replace(/</g, '\\u003c') + ';</script>\n<script src').replace(/<title>.*<\/title>/, () => '<title>' + e(title) + '</title>\n<meta name="description" content="' + e(meta[2][1]) + '" />\n' + meta.filter(m => m[1]).map(m => '<meta property="' + m[0] + '" content="' + e(m[1]) + '" />').join('\n')), TYPES['.html']);
   });
   if (req.method === 'GET' && url === '/page/photo') return guard(() => { const s = read(), p = s.page, v = S.byId(s.services, new URL(req.url, 'http://x').searchParams.get('s')), m = (isOpen(k, s) || owner) && /^data:(image\/\w+);base64,(.+)$/.exec((v ? v.on && v.image : p.photo) || ''); m ? send(res, 200, Buffer.from(m[2], 'base64'), m[1]) : send(res, 404, 'Not found', 'text/plain'); });
-  if (url === '/api/page' && req.method === 'GET') return guard(() => { const s = read(); json(res, 200, isOpen(k, s) || owner ? Object.assign(S.publicView(s, Date.now(), U.searchParams.get('t')), k.pub()) : { closed: true, name: s.account.name, page: { brand: Types.fill(s.page).brand } }); });
+  if (url === '/api/page' && req.method === 'GET') return guard(() => { const s = read(), open = isOpen(k, s) || owner; json(res, 200, open ? Object.assign(S.publicView(s, Date.now(), U.searchParams.get('t')), k.pub(), { mine: owner }) : { closed: true, name: s.account.name, page: { brand: Types.fill(s.page).brand }, mine: owner }); });
   if (url === '/api/stripe' && req.method === 'POST') return rawBody(req, raw => {
     if (!fromStripe(raw, req.headers['stripe-signature'], (C.stripeKeys() || {}).wh)) return json(res, 400, { error: 'Bad signature' });
     later(async () => { const e = JSON.parse(raw); if (e.type === 'payment_intent.succeeded') { await finish(k, e.data.object).catch(x => { if (!x.expected) throw x; }); soon(); } json(res, 200, { received: true }); });
@@ -333,6 +334,6 @@ http.createServer((req, res) => {
   if (url !== '/' && url !== '/index.html') return send(res, 404, 'Not found', 'text/plain');
   asset('/index.html');
 }).listen(PORT, HOST, () => {
-  console.log('Falcoon: ' + ROOT + '\n  Coaches  ' + ROOT + '/login\n  Falcoon  ' + ROOT + '/admin');
+  console.log('Falcoon web: ' + ROOT + '\nFalcoon API: http://' + HOST + ':' + PORT);
   const r = anyone() && anyone().C.ready(), no = r ? Object.keys(r).filter(x => !r[x]) : []; if (no.length) console.log('Still to set up in .env: ' + no.join(', ') + (DEMO ? ' (you can practise with them here)' : ''));
 });
