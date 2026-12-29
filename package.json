@@ -3,31 +3,31 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/sync-assets.js",
-    "dev": "concurrently --kill-others-on-fail --names web,api --prefix-colors cyan,magenta \"next dev\" \"node server.js\"",
-    "prebuild": "node scripts/sync-assets.js",
+    "dev": "next dev",
     "build": "next build",
-    "prestart": "node scripts/sync-assets.js",
-    "start": "concurrently --kill-others-on-fail --names web,api --prefix-colors cyan,magenta \"next start\" \"node server.js\"",
-    "start:web": "next start",
-    "start:api": "node server.js",
-    "lint": "eslint src next.config.ts vitest.config.mts eslint.config.mjs",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "seed": "tsx --tsconfig jsconfig.json scripts/seed.js",
+    "seed:empty": "tsx --tsconfig jsconfig.json scripts/seed.js --empty",
+    "invite": "tsx --tsconfig jsconfig.json scripts/invite.js"
   },
   "dependencies": {
     "next": "^16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@types/node": "^22.15.30",
-    "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.7",
-    "concurrently": "^9.2.0",
+    "@next/env": "^16.5.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
-    "typescript": "^5.8.3",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

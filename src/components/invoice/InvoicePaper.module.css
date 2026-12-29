@@ -1,0 +1,96 @@
+.paper {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 44px 26px;
+  background: #fff;
+  color: #1a1d23;
+  font:
+    16px/1.5 var(--font-source-sans),
+    Arial,
+    sans-serif;
+}
+.embedded {
+  padding: 26px 22px;
+}
+.paper h1 {
+  margin: 0;
+  color: var(--brand);
+  font:
+    500 34px/1.1 var(--font-playfair),
+    Georgia,
+    serif;
+}
+.paper p {
+  margin: 0;
+}
+.paper small {
+  display: block;
+  color: #5b616b;
+  font-size: 14px;
+}
+.top,
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px 40px;
+}
+.top {
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--brand);
+}
+.who {
+  margin: 26px 0 30px;
+}
+.who > div {
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.address {
+  white-space: pre-line;
+}
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lines td {
+  padding: 11px 0;
+  border-bottom: 1px solid #dfe2e7;
+  vertical-align: top;
+}
+.lines td:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lines .total td {
+  border: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+.paper .paid {
+  margin-top: 16px;
+  color: #1c6b43;
+  font-weight: 600;
+}
+.print {
+  min-height: 46px;
+  margin-top: 30px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--brand);
+  color: #fff;
+  font:
+    600 16px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+@media print {
+  .print {
+    display: none;
+  }
+  .paper {
+    padding: 0;
+  }
+}

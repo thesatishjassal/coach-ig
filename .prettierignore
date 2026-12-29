@@ -1,0 +1,8 @@
+.next/
+data/
+node_modules/
+package-lock.json
+/public/
+# Compact on purpose: carried over from the original design
+src/styles/
+README.md

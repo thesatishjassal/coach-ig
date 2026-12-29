@@ -9,25 +9,41 @@ Needs Node 20.9 or newer and npm.
     Copy-Item .env.example .env
     npm run dev
 
-The Next.js site runs at `http://localhost:3000`; the existing data and integrations service runs privately at `http://127.0.0.1:4000`. `FALCOON_API_URL` in `.env` controls where Next.js forwards API and OAuth requests. For a local demo, set `FALCOON_DEMO=1` in `.env`. For a production build, run `npm run build` and then `npm start`; both services must stay running and share the same persistent `data/` directory.
+The whole app runs at `http://localhost:3000`: pages, API and background jobs in one Next.js process. For a local demo, set `FALCOON_DEMO=1` in `.env`. For production, run `npm run build` and then `npm start`.
 
-    node seed.js --empty       clear the sample people
-    node seed.js               put fresh sample records back, dated around today
-
-Both seed commands replace the first coach and Falcoon's list in `data/`. Coaches who registered keep their own files.
-
-## Project structure and checks
-| Path | Responsibility |
+| Command | What it does |
 |---|---|
-| `src/app/` | Next.js App Router pages for sign-in, coach dashboards, admin, and public booking pages |
-| `src/components/auth/` | Native Next.js sign-in, registration, password reset, and admin forms with coaching illustrations |
-| `src/components/LegacyScreen.tsx` | Loads the remaining existing dashboard, account, and public-page screens |
-| `src/lib/` | Backend rewrites and ordered browser-script entry points |
-| `assets/` | Source for the existing browser UI and shared business rules |
-| `public/assets/` | Static assets served by Next.js; synchronized from `assets/` before dev, build, and start |
-| `server.js`, `connect.js`, `accounts.js` | Persistent data, authentication, bookings, and third-party integrations |
+| `npm run dev` | Development server |
+| `npm run build`, `npm start` | Production build, then run it |
+| `npm test`, `npm run lint` | Checks to run before shipping |
+| `npm run format` | Tidy the code with Prettier |
+| `npm run seed:empty` | Clear the sample people |
+| `npm run seed` | Put fresh sample records back, dated around today |
+| `npm run invite -- hannah@example.com k1` | Print a login link for a coach who was here before accounts existed |
 
-Run `npm test`, `npm run lint`, and `npm run typecheck` before shipping. The existing data service remains separate so its file-backed records, OAuth credentials, and payment integrations stay server-side.
+Stop the server before seeding. Both seed commands replace the first coach and Falcoon's list in `data/`. Coaches who registered keep their own files.
+
+## Project structure
+A standard Next.js App Router project in JavaScript: `.jsx` files hold components, `.js` files everything else.
+
+| Path | What it holds |
+|---|---|
+| `src/app/(site)/` | Falcoon's own website: home, pricing, help, terms, privacy. Wording, price and company details are in `src/lib/company.js` |
+| `src/app/(auth)/` | Log in, register, forgot, reset, admin log in |
+| `src/app/(dashboard)/[slug]/` | The coach's dashboard, one page for each screen |
+| `src/app/(account)/[slug]/` | Setup, for a new coach |
+| `src/app/(public)/[slug]/` | The landing page and each session's own page |
+| `src/app/(invoice)/`, `src/app/(admin)/` | Printable invoices, and Falcoon's admin |
+| `src/app/**/route.js` | The API, sign-in and webhooks |
+| `src/components/` | React components, in the same groups, with shared ones in `ui/` |
+| `src/lib/domain/` | The rules, with no server or browser code: bookings, automations, invoices, admin, page wording |
+| `src/server/` | Server-only code: files in `data/`, sessions, logins, payments, integrations, sample data |
+| `src/instrumentation.js` | Starts the background jobs with the server |
+| `src/proxy.js` | Sends visitors at a coach's bare address to their public page |
+| `src/styles/`, `src/fonts/`, `public/logos/` | Styles, fonts and brand logos |
+| `scripts/` | The seed and invite commands |
+
+Each route group has its own root layout and stylesheet, so moving between, say, the dashboard and the public page is a full page load.
 
 ## Where everything is
 | Address | Who | What |
@@ -35,17 +51,14 @@ Run `npm test`, `npm run lint`, and `npm run typecheck` before shipping. The exi
 | `/register` | New coach | Name, email, password, or Sign up with Google |
 | `/login`, `/register`, `/forgot`, `/reset` | Coach | Sign in, create an account, or securely reset a password |
 | `/their-name/setup` | Coach | Four short steps: about you, first session, get paid, meet clients |
-| `/their-name/` | Coach | Their dashboard. Nobody else can open it |
-| `/their-name/connect` | Coach | Connections: press Connect and log in |
-| `/their-name/photos` | Coach | Their photo and one for each session |
+| `/their-name` | Coach | Their dashboard. Anyone else is sent to the landing page |
+| `/their-name/calendar`, `clients`, `business`, `automations`, `connect`, `notifications`, `profile`, `settings` | Coach | The dashboard's other screens |
 | `/their-name/page` | Everyone | Their landing page |
 | `/admin/login`, `/admin` | Falcoon | Sign in to your own dashboard |
 
 A new coach registers, does the four steps, and shows up in the admin list as waiting for approval. Their page opens to visitors when you put them live. Until then only they can see it.
 
-Sign-in, registration, and password-reset screens are rendered by Next.js components. The private API service handles authentication and returns redirects; it no longer serves the old `start.html` page.
-
-**A login for a coach who was here before:** `node accounts.js hannah@example.com k1` prints a link to send them. `k1` is the first coach.
+**A login for a coach who was here before:** `npm run invite -- hannah@example.com k1` prints a link to send them. `k1` is the first coach.
 
 ## Connect buttons (Falcoon sets these up once)
 Coaches never see a key. Falcoon registers one app with each company and puts its keys in `.env` (copy `.env.example`). Until one is filled in, coaches see Coming soon next to it. Replace `https://your-site` with your address.
@@ -72,9 +85,9 @@ Open `http://localhost:3000/admin`. This one is for Falcoon, not the coach.
 - **Falcoon fees**: one is added each month for every live coach. Nothing is charged automatically; mark it paid when the money arrives.
 - Switching a coach off closes their page and stops new bookings. Sessions already booked still go ahead, and the coach can still sign in.
 
-Set `ADMIN_PASSWORD` in `.env`. Without it, `/admin` stays closed (except with `--demo`).
+Set `ADMIN_PASSWORD` in `.env`. While building, `FALCOON_OPEN_LOGIN=1` skips every password on your own computer; the app refuses to start with it on a public address. Without it, `/admin` stays closed (except with `FALCOON_DEMO=1`).
 
-Coaches who register are real: their switches open and close their page. The other sample coaches are only records in `data/admin.json`. The rules are in `assets/coach/adm.js`.
+Coaches who register are real: their switches open and close their page. The other sample coaches are only records in `data/admin.json`. The rules are in `src/lib/domain/admin.js`.
 
 ## The data
 | File | What it holds |
@@ -97,15 +110,14 @@ Income, comparisons, the chart, client totals and the to-do list are worked out 
 ## The coach's landing page
 Each coach has their own, such as `http://localhost:3000/hannah-whitlock/page`. This is the link the coach shares. (`/page` still opens the first coach’s.) It needs no password and shows no client details.
 
-- The first section is plain white with the coach’s photo in an ordinary frame (`assets/start/top.css` and `top.js`). Any phone photo works. With no photo it shows only the words.
-- `/page` is one long sales page: the hook, how the client feels, who the coach is, what they'll work on, sessions, how it works, reviews, questions, and a last call to book.
+- The first section is plain white with the coach’s photo in an ordinary frame. Any phone photo works. With no photo it shows only the words.
+- `/page` puts booking first: who the coach is, the price and a Book button, then the sessions, each with its own Book button. After that: how the client feels, what they'll work on, about the coach, reviews, how it works, questions, and a last call to book. Coaches who arranged their own order keep it.
 - `/page/first-consultation` is one session's own page, made from its name. Add a session and its page exists. Send these links straight to clients or use them in ads: each has its own title, picture and text when shared. If the coach renames a session, the old link still works.
-- On plain hosting without `server.js`, the session address is `page.html#first-consultation`.
 - The coach edits everything on the Profile screen. Sessions: tap one. Landing page: tap a part to change it, use the arrows to move it, or switch it off.
-- The header menu lists only the parts that are switched on. The footer shows sessions, links and contact details; fill them in under Profile, Landing page, Header and footer. Empty ones stay hidden. UK online sellers need to show a business name, address and email.
+- The header menu lists only the parts that are switched on. The footer shows links and contact details; fill them in under Profile, Landing page, Header and footer. Empty ones stay hidden. UK online sellers need to show a business name, address and email.
 - Tapping a time goes straight to the client's details, then payment. Only name and email are needed.
 - The WhatsApp question link is off until the coach turns it on in After they book. It uses the phone number in Settings.
-- Starters (occupation, colour, all the wording) for each type of coach are in `assets/coach/types.js`.
+- Starters (occupation, colour, all the wording) for each type of coach are in `src/lib/domain/page-content.js`.
 - After booking, the visitor gets the time, a calendar file and the video link. The coach gets a notification. The booking shows as not paid until it is marked paid.
 - A new coach's page stays closed until the live switch on Profile is on.
 
@@ -163,13 +175,13 @@ Send it from a server, never from the public page itself, or visitors could read
 
 ## Putting it online
 - Don't upload `data/` with real clients to Vercel or any public host. Anyone could open those files.
-- Fill in `SITE_URL` (starting with https://) and `ADMIN_PASSWORD` in `.env`, keep the API service bound to its private address (`HOST=127.0.0.1` by default), and put the Next.js service behind HTTPS. Set `FALCOON_API_URL` to the API service's internal origin if it isn't on the same machine. It won't start on a public address without the HTTPS URL and admin password.
-- It has to keep running and needs a disk that lasts, so use a VPS, not Vercel.
+- Fill in `SITE_URL` (starting with https://) and `ADMIN_PASSWORD` in `.env`, and put the server behind HTTPS. It won't start on a public address without the HTTPS URL and admin password.
+- It has to keep running and needs a disk that lasts, so use a VPS, not Vercel. Run one copy only: bookings are kept in files, and two copies would overwrite each other.
 - Back up the whole `data/` folder. It's the only copy of everyone's bookings and logins.
 - Files are fine for the first coaches. Move to a database before there are many.
 
 ## Look
-Light, Dark or Match device is in Settings, and is remembered on each device. All colours and shadows are at the top of `assets/coach/app.css`.
+Light, Dark or Match device is in Settings, and is remembered on each device. All colours and shadows are at the top of `src/styles/dashboard.css`.
 
-## Moving to your API
-The screens only talk to `assets/coach/api.js` (`load` and `send`). Next.js forwards those calls to the backend configured by `FALCOON_API_URL`; no provider secret is exposed to browser code. The rules for each action are in `assets/coach/store.js`, the automatic emails, invoices and report in `assets/coach/auto.js`, and the calls to Stripe, PayPal, Google, Zoom, email and Make.com in `connect.js`.
+## Moving to a database
+Records are read and written in one place, `src/server/runtime.js`. The rules in `src/lib/domain/` take a coach's records and return new ones, so they stay the same. The calls to Stripe, PayPal, Google, Zoom, email, WhatsApp and Make.com are in `src/server/integrations.js`.
