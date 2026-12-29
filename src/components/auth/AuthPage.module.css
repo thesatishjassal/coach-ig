@@ -10,9 +10,8 @@
   background: #fff;
   color: var(--ink);
   font:
-    400 16px/1.45 var(--font-source-sans),
-    "Segoe UI",
-    Arial,
+    400 16px/1.45 var(--font-hanken),
+    system-ui,
     sans-serif;
 }
 
@@ -24,6 +23,8 @@
 .photo {
   position: relative;
   overflow: hidden;
+  margin: 14px 0 14px 14px;
+  border-radius: 30px;
   background: #e9dccd;
 }
 
@@ -59,9 +60,11 @@
 }
 
 .box h1 {
-  margin: 0 0 6px;
-  font-size: 17px;
-  font-weight: 600;
+  margin: 0 0 10px;
+  font-size: 21px;
+  font-weight: 680;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 .description {
@@ -77,11 +80,11 @@
 
 .box input {
   width: 100%;
-  height: 46px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #f8f9fb;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: #eff1f6;
   color: inherit;
   font: inherit;
 }
@@ -92,8 +95,9 @@
 }
 
 .box input:focus {
-  border-color: var(--main);
-  outline: 1px solid var(--main);
+  border-color: #2f55b5;
+  outline: 3px solid rgb(47 85 181 / 24%);
+  background: #fff;
 }
 
 .password {
@@ -124,9 +128,9 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 46px;
+  height: 50px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: #fff;
   color: inherit;
   font: inherit;
@@ -212,7 +216,7 @@
 
 .success {
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: #e2f3ea;
   color: #0b5b39;
 }
@@ -242,6 +246,6 @@
 
 .founder .box {
   padding: 32px 28px;
-  border-radius: 16px;
+  border-radius: 28px;
   background: #fff;
 }

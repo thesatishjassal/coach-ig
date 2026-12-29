@@ -1,5 +1,5 @@
 import { ThemeScript } from "@/components/ui/ThemeScript";
-import { playfair, sourceSans } from "@/lib/fonts";
+import { hanken, playfair } from "@/lib/fonts";
 import "@/styles/account.css";
 
 export const metadata = {
@@ -12,7 +12,7 @@ export default function AccountLayout({ children }) {
   return (
     <html
       lang="en-GB"
-      className={`${playfair.variable} ${sourceSans.variable}`}
+      className={`${playfair.variable} ${hanken.variable}`}
       suppressHydrationWarning
     >
       <head>

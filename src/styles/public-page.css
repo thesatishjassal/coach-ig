@@ -144,3 +144,13 @@ body{overflow-x:hidden;overflow-x:clip}
 .only-you{background:#ffedcc;color:#5c3800;padding:11px 18px;text-align:center;font-size:15.5px;line-height:1.4}.only-you a{color:inherit;font-weight:640}
 
 .rv figcaption small{display:block;font-size:13.5px;font-weight:500;color:#0b6b43}
+
+/* Softer shapes, a glass bar, and one easy movement */
+.btn,.ft .ft-main{border-radius:999px}.btn:active,.ft .ft-main:active,.tm button:active,.wk button:not(:disabled):active,.qd button:active{transform:scale(.96)}.tm button,.wk button,.qd button{transition:background .18s,transform .18s,box-shadow .18s}
+.top{background:rgba(255,255,255,.82);backdrop-filter:saturate(1.6) blur(18px);border-bottom-color:rgba(var(--hero),.08)}@media(max-width:860px){.buy{background:rgba(255,255,255,.86);backdrop-filter:saturate(1.6) blur(18px)}}
+.s,.s .t::after,.rv figure,.media,.bookc,.main .love{border-radius:24px}.ft-pic{border-radius:30px}.tm button,.wk button,.qd button,.opts label>span{border-radius:14px}.hold,.tk,.pains li,.pains li:first-child{border-radius:18px}
+.fl input,.fl textarea{min-height:50px;border-color:transparent;border-radius:14px;background:var(--tint);padding:8px 16px}.fl input:focus,.fl textarea:focus{background:#fff}
+.md{border-radius:28px}.md::backdrop{backdrop-filter:blur(7px);background:rgba(10,14,26,.42)}.md[open]{animation:up .34s cubic-bezier(.2,.9,.25,1)}
+.tm small{display:block;font-weight:400;font-size:12.5px;line-height:1.2;color:var(--mute)}.tm button:has(small){min-height:52px;line-height:1.25}
+@media(max-width:600px){.md{border-radius:28px 28px 0 0}.main .love{border-radius:0}}
+@media(prefers-reduced-transparency:reduce){.top,.buy{background:#fff;backdrop-filter:none}}

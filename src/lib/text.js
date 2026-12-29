@@ -44,6 +44,17 @@ export const formatDay = (day, options) =>
     new Date(`${day}T12:00:00Z`),
   );
 
+/** The clock time where the reader is, or "" if it is the same as the coach's. */
+export function timeThere(at, coachZone, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const clock = (timeZone, options) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", ...options }).format(at);
+  const time = { hour: "2-digit", minute: "2-digit" };
+  const day = { weekday: "short" };
+  if (clock(zone, { ...day, ...time }) === clock(coachZone, { ...day, ...time })) return "";
+  const sameDay = clock(zone, day) === clock(coachZone, day);
+  return sameDay ? clock(zone, time) : `${clock(zone, day)} ${clock(zone, time)}`;
+}
+
 /** Downloads rows as a spreadsheet file. Cells that look like formulas are made safe. */
 export function downloadCsv(name, rows) {
   const cell = (value) => {

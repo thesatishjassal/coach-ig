@@ -1,4 +1,4 @@
-import { playfair, sourceSans } from "@/lib/fonts";
+import { hanken, playfair } from "@/lib/fonts";
 
 export const metadata = {
   title: { default: "Falcoon", template: "%s | Falcoon" },
@@ -9,7 +9,7 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 
 export default function AuthLayout({ children }) {
   return (
-    <html lang="en-GB" className={`${playfair.variable} ${sourceSans.variable}`}>
+    <html lang="en-GB" className={`${playfair.variable} ${hanken.variable}`}>
       <body style={{ margin: 0 }}>{children}</body>
     </html>
   );

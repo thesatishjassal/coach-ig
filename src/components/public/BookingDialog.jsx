@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import * as Store from "@/lib/domain/booking";
 import { serverTime } from "@/lib/server-clock";
-import { downloadFile, firstName, formatDay } from "@/lib/text";
+import { downloadFile, firstName, formatDay, timeThere } from "@/lib/text";
 import { PaymentStep } from "./PaymentStep";
 import { Face } from "./pieces";
 import {
@@ -78,6 +78,9 @@ function TimeStep({ service, choose, day, error, busy, onService, onDay, onTime 
   const week = [0, 1, 2, 3, 4, 5, 6].map((i) => Store.addDays(start, i));
   const [monthA, monthZ] = [week[0], week[6]].map((d) => formatDay(d, { month: "long" }));
   const visible = week.includes(day) && !!free[day];
+  const abroad =
+    visible &&
+    free[day].some((time) => timeThere(Store.toTs(day, time, view.timezone), view.timezone));
 
   function move(by) {
     const next = week.map((d) => Store.addDays(d, by * 7)).find((d) => free[d]);
@@ -162,13 +165,25 @@ function TimeStep({ service, choose, day, error, busy, onService, onDay, onTime 
           {visible && (
             <>
               <div className="tm n">
-                {free[day].map((time) => (
-                  <button key={time} type="button" disabled={busy} onClick={() => onTime(time)}>
-                    {time}
-                  </button>
-                ))}
+                {free[day].map((time) => {
+                  const there = timeThere(Store.toTs(day, time, view.timezone), view.timezone);
+                  return (
+                    <button
+                      key={time}
+                      type="button"
+                      disabled={busy}
+                      aria-label={there ? `${time} UK time, ${there} your time` : undefined}
+                      onClick={() => onTime(time)}
+                    >
+                      {time}
+                      {there && <small>{there}</small>}
+                    </button>
+                  );
+                })}
               </div>
-              <p className="sm uk">UK time</p>
+              <p className="sm uk">
+                {abroad ? "UK time in bold. Your local time is underneath." : "UK time"}
+              </p>
             </>
           )}
         </>
@@ -258,6 +273,7 @@ function DoneStep({ result, details, onClose }) {
   const end = start + result.minutes * Store.MIN;
   const day = Store.dayOf(start, view.timezone);
   const times = `${Store.timeOf(start, view.timezone)} to ${Store.timeOf(end, view.timezone)}`;
+  const there = timeThere(start, view.timezone);
   const name = firstName(details.name);
   const link = result.meetingLink && (
     <a href={result.meetingLink} target="_blank" rel="noopener noreferrer">
@@ -292,6 +308,7 @@ function DoneStep({ result, details, onClose }) {
           <div>
             <b>{result.service}</b>
             <span className="n">{times}, UK time</span>
+            {there && <span className="n mute">Starts {there} your time</span>}
             <span className="ok">
               <Icon name="tick" />
               {money(result.price)} paid
@@ -330,7 +347,14 @@ function DoneStep({ result, details, onClose }) {
             {longDay(day)}
             <br />
             {times}
+            {there && ", UK time"}
           </b>
+          {there && (
+            <>
+              <br />
+              <span className="mute n">Starts {there} your time</span>
+            </>
+          )}
           <br />
           <span className="mute">
             {result.service} with {view.name}

@@ -1,12 +1,12 @@
 "use client";
 
-import { playfair, sourceSans } from "@/lib/fonts";
+import { hanken, playfair } from "@/lib/fonts";
 import "@/styles/account.css";
 
 /** The last resort, when a whole page breaks. It replaces the layout, so it brings its own. */
 export default function GlobalError({ retry }) {
   return (
-    <html lang="en-GB" className={`${playfair.variable} ${sourceSans.variable}`}>
+    <html lang="en-GB" className={`${playfair.variable} ${hanken.variable}`}>
       <body>
         <title>Something went wrong | Falcoon</title>
         <main className="door">

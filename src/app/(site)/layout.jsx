@@ -1,5 +1,5 @@
 import { SiteFrame } from "@/components/site/SiteFrame";
-import { playfair, sourceSans } from "@/lib/fonts";
+import { hanken, playfair } from "@/lib/fonts";
 import { SITE_URL } from "@/server/config";
 import "@/styles/site.css";
 
@@ -13,7 +13,7 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 
 export default function SiteLayout({ children }) {
   return (
-    <html lang="en-GB" className={`${playfair.variable} ${sourceSans.variable}`}>
+    <html lang="en-GB" className={`${playfair.variable} ${hanken.variable}`}>
       <body>
         <SiteFrame>{children}</SiteFrame>
       </body>

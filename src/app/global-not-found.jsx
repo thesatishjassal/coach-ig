@@ -1,11 +1,11 @@
-import { playfair, sourceSans } from "@/lib/fonts";
+import { hanken, playfair } from "@/lib/fonts";
 import "@/styles/account.css";
 
 export const metadata = { title: "Page not found | Falcoon", robots: { index: false } };
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en-GB" className={`${playfair.variable} ${sourceSans.variable}`}>
+    <html lang="en-GB" className={`${playfair.variable} ${hanken.variable}`}>
       <body>
         <main className="door">
           <div className="box">
