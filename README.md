@@ -139,7 +139,7 @@ Tests sit next to the code they check: `ReviewForm.test.jsx` is beside `ReviewFo
 **Make Vercel wait for the checks (once).** Vercel puts every push to `main` online by itself, even a broken one. To hold it back, let the checks run once, then open the project in Vercel, go to Settings, then Build and Deployment, then Deployment Checks. Choose Add Checks, then GitHub, and pick `Code and components` and `Build and use the app`. If you rename a job in `checks.yml`, pick it again there.
 
 ## Your own backend
-There are two ways. The first is less work.
+There are two ways. The first is less work. Every endpoint and its parameters are in [docs/API.md](docs/API.md).
 
 **Keep this API and change where records are kept.** Components, pages and addresses stay the same. Records are read and written in `src/server/runtime.js`, and logins in `src/server/accounts.js`. The rules in `src/lib/domain/` take a coach's records and return new ones, so they stay too. Files answer at once and a database takes a moment, so `read`, `look`, `write` and `change` become `async` and whatever calls them needs `await`.
 
