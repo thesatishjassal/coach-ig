@@ -85,7 +85,7 @@ function person() {
 describe("the website", () => {
   it.each([
     ["/", "Get booked without a website."],
-    ["/pricing", "£19"],
+    ["/pricing", "£99"],
     ["/help", "Help"],
     ["/terms", "Terms"],
     ["/privacy", "Privacy"],
@@ -124,6 +124,9 @@ describe("a coach, a founder and a client", () => {
     expect((await coach("/")).goesTo).toBe("/login");
     expect((await coach("/login")).goesTo).toBe(go);
 
+    const work = (role) => coach(`/${slug}/api/me`, { do: "work", type: "yoga", role });
+    expect((await work("Astronaut")).status).toBe(400);
+    expect((await work("Pilates teacher")).json().page.role).toBe("Pilates teacher");
     const account = (await coach(`/${slug}/api/me`, { do: "finish" })).json();
     expect(account).toMatchObject({ slug, status: "new", page: { published: true } });
     expect((await coach("/login")).goesTo).toBe(`/${slug}`);
@@ -195,6 +198,21 @@ describe("a coach, a founder and a client", () => {
     expect([again.status, again.text]).toEqual([304, ""]);
     await coach(`/${slug}/api/action`, { action: "read", payload: { all: true } });
     expect((await coach(`/${slug}/api/state`, undefined, seen)).status).toBe(200);
+  });
+
+  it("changes the password, and keeps receipts private", async () => {
+    const elsewhere = person();
+    await elsewhere("/auth/login", { email: "ana@example.com", password: "a good password" });
+    const change = (current) => coach("/auth/password", { current, password: "a better password" });
+    expect((await change("a guess")).json().error).toMatch(/isn’t right/);
+    expect((await change("a good password")).status).toBe(200);
+    expect((await coach(`/${slug}/api/state`)).status).toBe(200);
+    expect((await elsewhere(`/${slug}/api/state`)).status).toBe(401);
+
+    const receipt = await coach(`/${slug}/receipt/example`);
+    expect(receipt.text).toContain("Example only");
+    expect((await coach(`/${slug}/receipt/FAL-9999`)).status).toBe(404);
+    expect((await visitor(`/${slug}/receipt/example`)).goesTo).toBe("/login");
   });
 
   it("lets nobody in after logging out", async () => {

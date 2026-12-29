@@ -1,4 +1,5 @@
 /** Sample coaches for the admin dashboard. Everyone here is made up. */
+import { PLAN } from "@/lib/company";
 import * as Adm from "@/lib/domain/admin";
 import * as S from "@/lib/domain/booking";
 
@@ -26,7 +27,7 @@ export function sampleAdmin(now) {
         place,
         photo: photo ? pic(photo) : "",
         status,
-        fee: 19,
+        fee: PLAN.price,
         email: name.toLowerCase().replace(/^dr /, "").replace(" ", ".") + "@example.com",
         phone: "07700 900" + (300 + +id.slice(1) * 11),
         joined: iso(now - days * D),
@@ -43,7 +44,7 @@ export function sampleAdmin(now) {
     );
   const a = Adm.blank(now);
   Object.assign(a.coaches[0], {
-    fee: 19,
+    fee: PLAN.price,
     joined: iso(now - 340 * D),
     liveAt: iso(now - 336 * D),
     steps: done,

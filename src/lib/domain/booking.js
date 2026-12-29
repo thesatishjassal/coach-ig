@@ -3,8 +3,11 @@
  * Pure functions over CoachState, used by the server to save and by the screens to show.
  */
 import * as Auto from "./automation";
+import { billingActions, vatNumber } from "./billing";
 import { fail } from "./errors";
+import { tagsOf, tagWords } from "./session-tags";
 import * as Types from "./page-content";
+import { professionalActions, publicPro } from "./professional";
 import { addDays, DAY, dayOf, hhmm, MIN, mins, toTs, weekday } from "./time";
 
 export * from "./time";
@@ -77,6 +80,17 @@ export const priceOf = (sv, offer) =>
   offer ? Math.round(sv.price * (100 - offer.percent)) / 100 : sv.price;
 const activeHolds = (s, now, token) =>
   (s.hours.holds || []).filter((h) => h.until > now && h.token !== token);
+/* What a limited company has to show on its website. Nothing for a sole trader. */
+function companyOf(s) {
+  const i = Auto.fill(s.auto).invoice;
+  if (i.kind !== "limited" || !i.legal || !i.companyNo) return null;
+  return {
+    name: i.legal,
+    number: i.companyNo,
+    place: i.registered,
+    address: i.address.replace(/\s*\n\s*/g, ", "),
+  };
+}
 /* What the public page may show. No client details, only which times are free. */
 export function publicView(s, now, token) {
   const a = s.account,
@@ -94,6 +108,13 @@ export function publicView(s, now, token) {
           count: l.length,
         }
       : null;
+  const by = Auto.rule(Auto.fill(s.auto), "meet").on && Auto.meetBy(Auto.fill(s.auto)),
+    where =
+      by === "google" || (!by && /meet\.google/.test(a.meetingLink))
+        ? "Google Meet"
+        : by === "zoom" || /zoom\./.test(a.meetingLink)
+          ? "Zoom"
+          : "Video call";
   const services = s.services
     .filter((v) => v.on)
     .map((v) => ({
@@ -111,6 +132,9 @@ export function publicView(s, now, token) {
       image: v.image || "",
       video: v.video || "",
       rating: rate(rated.filter((r) => r.serviceId === v.id)),
+      pay: tagsOf(v).pay,
+      format: tagsOf(v).format,
+      tags: tagWords({ ...v, price: priceOf(v, offer) }, where),
     }));
   const taken = takenTimes(s, null, holds).filter(([, to]) => to > now - DAY);
   const slots = {},
@@ -137,12 +161,7 @@ export function publicView(s, now, token) {
         }
       });
     }
-  const rating = rate(rated),
-    where = /meet\.google/.test(a.meetingLink)
-      ? "Google Meet"
-      : /zoom\./.test(a.meetingLink)
-        ? "Zoom"
-        : "Video call";
+  const rating = rate(rated);
   const { hidden, offer: _offer, arranged: _arranged, ...shown } = p;
   void [_offer, _arranged];
   const page = {
@@ -163,6 +182,8 @@ export function publicView(s, now, token) {
   return {
     name: a.name,
     business: a.business,
+    company: companyOf(s),
+    pro: publicPro(a, first),
     currency: a.currency,
     timezone: tz,
     takingBookings: a.takingBookings,
@@ -289,7 +310,9 @@ function addBooking(s, p, now, price) {
     status: "booked",
     payment: p.paid ? "paid" : "unpaid",
     paidAt: p.paid ? new Date(now).toISOString() : null,
-    link: "",
+    /* their own link for this session. Google and Zoom links are made after booking */
+    link: (sv.platform === "other" && sv.joinLink) || "",
+    group: sv.format === "group",
     createdAt: new Date(now).toISOString(),
   };
   s.bookings.push(b);
@@ -377,6 +400,8 @@ const booked = (s, b) => ({
   meetingLink: b.link || s.account.meetingLink,
 });
 const actions = {
+  ...billingActions,
+  ...professionalActions,
   /* written by the server only */
   "event.log": (s, p, now) => {
     const l = s.auto.log,
@@ -507,6 +532,8 @@ const actions = {
         image: photo(v.image, 500000),
         video: link(v.video),
         payLink: link(v.payLink),
+        ...tagsOf(v),
+        joinLink: link(v.joinLink),
         faqs: faqList(v.faqs, 4),
       };
       list.push(
@@ -587,11 +614,19 @@ const actions = {
   },
   saveInvoice: (s, p) => {
     const i = s.auto.invoice,
-      tax = ["none", "VAT", "GST"].includes(p.tax) ? p.tax : "none",
-      taxNo = text(p.taxNo, 30);
-    if (tax !== "none" && !taxNo) fail("Add your " + tax + " number, or choose No");
+      kind = p.kind === "limited" ? "limited" : "sole",
+      companyNo = text(p.companyNo, 12).toUpperCase().replace(/\s/g, ""),
+      tax = p.tax === "VAT" ? "VAT" : "none",
+      taxNo = tax === "VAT" ? vatNumber(p.taxNo) : text(p.taxNo, 30);
+    if (tax === "VAT" && !taxNo) fail("Add your VAT number, or choose No");
+    if (kind === "limited" && !text(p.legal)) fail("Add your registered company name");
+    if (kind === "limited" && !/^(\d{8}|[A-Z]{2}\d{6})$/.test(companyNo))
+      fail("A company number has 8 characters, such as 01234567 or SC123456");
     Object.assign(i, {
       on: !!p.on,
+      kind,
+      companyNo,
+      registered: Auto.REGISTERED.includes(p.registered) ? p.registered : Auto.REGISTERED[0],
       legal: text(p.legal, 120),
       address: text(p.address, 300),
       tax,
@@ -733,6 +768,7 @@ const actions = {
       sv = byId(s.services, p.serviceId) || fail("Pick a session"),
       price = priceOf(sv, offerOf(s, now));
     if (!(price > 0)) fail("This session is free");
+    if (sv.pay === "offline") fail("This session is paid for directly, not online");
     return {
       until,
       amount: Math.round(price * 100),
@@ -842,7 +878,7 @@ const actions = {
       to +=
         (to.includes("?") ? "&" : "?") + "prefilled_promo_code=" + encodeURIComponent(offer.code);
     notify(s, now, "booking", b, { start: b.start });
-    return Object.assign(booked(s, b), { paymentLink: b.price ? to : "" });
+    return Object.assign(booked(s, b), { paymentLink: b.price && sv.pay !== "offline" ? to : "" });
   },
   "event.soon": (s, _p, now) =>
     startingSoon(s, now).forEach((b) => notify(s, now, "soon", b, { start: b.start })),

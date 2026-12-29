@@ -1,16 +1,15 @@
 "use client";
 
-import { WORK } from "@/lib/account";
 import { useAccount } from "../AccountProvider";
 import { PhotoBox } from "../PhotoBox";
 import { Input, StepForm } from "./StepForm";
 
-export function AboutStep({ onNext }) {
+export function AboutStep({ onNext, onBack }) {
   const { account } = useAccount();
   return (
     <>
       <h1>About you</h1>
-      <StepForm action="about" onNext={onNext}>
+      <StepForm action="about" onNext={onNext} onBack={onBack}>
         <div className="two">
           <PhotoBox slot="me" source={account.page.photo} label="You" main />
           <div style={{ display: "grid", gap: 14 }}>
@@ -37,20 +36,6 @@ export function AboutStep({ onNext }) {
             />
           </div>
         </div>
-        <fieldset className="pick">
-          <legend>What do you do?</legend>
-          {WORK.map(([type, label]) => (
-            <label key={type}>
-              <input
-                type="radio"
-                name="type"
-                value={type}
-                defaultChecked={account.page.type === type}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
       </StepForm>
     </>
   );

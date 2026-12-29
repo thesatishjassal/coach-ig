@@ -5,6 +5,7 @@ import { ADMIN_PASSWORD, DEMO, SAMPLE_COOKIE, SITE_URL } from "@/server/config";
 import { HttpError, json, readJson, route } from "@/server/http";
 import { getRuntime } from "@/server/runtime";
 import {
+  currentUser,
   homeOf,
   openLogin,
   sameSecret,
@@ -77,6 +78,14 @@ const actions = {
     const user = await getRuntime().accounts.reset(payload);
     await signIn(user);
     return { go: homeOf(user) };
+  },
+  /** Logs out everywhere else, and keeps this browser logged in. */
+  async password(payload) {
+    const user = await currentUser();
+    if (!user) throw say("The sample account has no password. Log in to your own account first.");
+    const { accounts } = getRuntime();
+    await signIn(await accounts.changePassword(user, payload, await openLogin()));
+    return { changed: true };
   },
   async forgot(payload) {
     await sendResetLink(payload.email);

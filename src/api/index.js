@@ -20,6 +20,7 @@ export const api = {
     register: (details) => http.post("/auth/register", details),
     forgot: (details) => http.post("/auth/forgot", details),
     reset: (details) => http.post("/auth/reset", details),
+    password: (details) => http.post("/auth/password", details),
     admin: (details) => http.post("/auth/admin", details),
     sample: () => http.post("/auth/sample"),
     open: (slug) => http.post("/auth/open", { slug }),

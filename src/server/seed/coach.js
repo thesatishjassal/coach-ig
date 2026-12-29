@@ -1,6 +1,7 @@
 /** Sample records for a coach, dated around today, or an empty start for a real one. */
 import crypto from "node:crypto";
 import * as Auto from "@/lib/domain/automation";
+import { PLAN } from "@/lib/company";
 import * as S from "@/lib/domain/booking";
 import * as Types from "@/lib/domain/page-content";
 
@@ -133,6 +134,32 @@ export function sampleCoach(now, empty = false) {
       auto: Auto.blank(),
     };
 
+  /* three made-up months with Falcoon */
+  const first = (back) => {
+    const d = new Date(Date.UTC(year, +today.slice(5, 7) - 1 - back, 1));
+    return d.toISOString().slice(0, 10);
+  };
+  account.billing = {
+    cycle: "month",
+    method: { kind: "card", brand: "Visa", last4: "4242", expires: `08/${(year + 3) % 100}` },
+    renews: first(-1),
+    receipts: [0, 1, 2].map((back) => ({
+      no: `FAL-${String(9 - back).padStart(4, "0")}`,
+      at: first(back),
+      to: S.addDays(first(back - 1), -1),
+      cycle: "month",
+      total: PLAN.price,
+      paidBy: "Visa ending 4242",
+    })),
+  };
+  account.pro = {
+    qualification: "Sample qualification",
+    insurer: "Sample Insurance",
+    insuredUntil: S.addDays(today, 200),
+    firstAidUntil: S.addDays(today, 300),
+    show: true,
+  };
+
   /* Marked as samples on purpose: a coach's page should only ever show real clients' words. */
   const sampleReviews = [
     {
@@ -170,7 +197,7 @@ export function sampleCoach(now, empty = false) {
     whatsapp: true,
     email: "hello@example.com",
     instagram: "https://www.instagram.com/",
-    brand: "#012169",
+    brand: "#7a5a22",
     reviews: sampleReviews,
     photo:
       "https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=700",

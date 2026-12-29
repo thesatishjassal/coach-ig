@@ -32,7 +32,7 @@ export function LandingPage() {
                   <b>{soonest.label}</b>
                 </>
               ) : (
-                "One to one, online"
+                "Online sessions"
               )}
             </span>
           </p>

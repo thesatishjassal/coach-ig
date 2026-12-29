@@ -67,7 +67,7 @@ export function PaymentStep(props) {
         theme: "stripe",
         variables: {
           colorPrimary: hexOf("--deep"),
-          colorText: "#1a1d23",
+          colorText: "#201f1d",
           colorDanger: "#a8112a",
           borderRadius: "10px",
           fontFamily: '"Gill Sans", Arial, sans-serif',

@@ -24,7 +24,7 @@ describe("public page metadata", () => {
     const metadata = publicPageMetadata("hannah-whitlock", {
       closed: true,
       name: view.name,
-      page: { brand: "#012169" },
+      page: { brand: "#241f1c" },
     });
     expect(metadata).toEqual({ title: "Opening soon", robots: { index: false } });
   });

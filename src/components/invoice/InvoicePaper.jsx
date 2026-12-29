@@ -25,7 +25,7 @@ export function InvoicePaper({ booking, credit, brand, timezone, embedded }) {
       amount,
     );
   const net = invoice.total - (tax?.amount ?? 0);
-  const colour = /^#[0-9a-f]{6}$/i.test(brand) ? brand : "#012169";
+  const colour = /^#[0-9a-f]{6}$/i.test(brand) ? brand : "#241f1c";
 
   return (
     <main
@@ -50,6 +50,11 @@ export function InvoicePaper({ booking, credit, brand, timezone, embedded }) {
         <Party label="From" name={from.name}>
           {from.trading && <div>Trading as {from.trading}</div>}
           {from.address && <div className={styles.address}>{from.address}</div>}
+          {from.company && (
+            <div>
+              Registered in {from.company.place}, number {from.company.number}
+            </div>
+          )}
           {from.email && <div>{from.email}</div>}
           {tax && (
             <div>
@@ -68,7 +73,8 @@ export function InvoicePaper({ booking, credit, brand, timezone, embedded }) {
             <td>
               <b>{booking.service}</b>
               <small>
-                {booking.minutes} minutes, one to one{tax && ". Quantity 1"}
+                {booking.minutes} minutes, {booking.group ? "group session" : "one to one"}
+                {tax && ". Quantity 1"}
               </small>
             </td>
             <td>{money(net)}</td>

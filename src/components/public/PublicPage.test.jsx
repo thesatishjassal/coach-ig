@@ -79,7 +79,7 @@ describe("booking", () => {
 });
 
 describe("a page that isn't open yet", () => {
-  const closed = { closed: true, name: "Ana Reyes", services: [], page: { brand: "#012169" } };
+  const closed = { closed: true, name: "Ana Reyes", services: [], page: { brand: "#241f1c" } };
 
   it("says so to visitors", async () => {
     const { slug, server } = openCoach();

@@ -9,8 +9,10 @@ import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { PLAN } from "@/lib/company";
 import * as Admin from "@/lib/domain/admin";
 import * as Auto from "@/lib/domain/automation";
+import { billingOf, CYCLES, methodName } from "@/lib/domain/billing";
 import * as Store from "@/lib/domain/booking";
 import { messageOf } from "@/lib/domain/errors";
 import { FOUNDER_NOTICE, pageNotice } from "@/lib/page-status";
@@ -252,7 +254,7 @@ function createRuntime() {
         place: "",
         photo: "",
         status: "new",
-        fee: 19,
+        fee: PLAN.price,
         email: user?.email || "",
         phone: "",
         joined: c.createdAt,
@@ -279,6 +281,12 @@ function createRuntime() {
       record.slug = coach.slug;
       const state = coach.look();
       record.finished = state.page.published;
+      const billing = billingOf(state.account);
+      record.plan = state.account.billing && {
+        name: CYCLES[billing.cycle].name,
+        paysBy: methodName(billing.method),
+        cancelledAt: billing.cancelledAt,
+      };
       if (record.id === "k1") continue;
       const on = (name) => !!state.auto.links[name]?.on;
       const offer = state.services.find((service) => service.on);

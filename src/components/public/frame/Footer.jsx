@@ -55,6 +55,14 @@ export function Footer() {
           <p>
             © {view.today.slice(0, 4)} {view.business || view.name}
             {page.address && `. ${page.address}`}
+            {view.company && (
+              <>
+                <br />
+                {view.company.name}, registered in {view.company.place}, number{" "}
+                {view.company.number}
+                {view.company.address && `. Registered office: ${view.company.address}`}
+              </>
+            )}
           </p>
           {(page.privacy || page.terms) && (
             <ul>

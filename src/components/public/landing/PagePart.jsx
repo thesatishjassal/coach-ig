@@ -4,7 +4,7 @@ import { AskOnWhatsapp } from "../parts/AskOnWhatsapp";
 import { scrollToPart } from "../parts/PageLink";
 import { Questions } from "../parts/Questions";
 import { Reviews } from "../parts/Reviews";
-import { SessionCards } from "../parts/SessionCards";
+import { SessionPicker } from "../parts/SessionPicker";
 import { Steps } from "../parts/Steps";
 import { TickList } from "../parts/TickList";
 import { usePublicPage } from "../PublicPageProvider";
@@ -53,7 +53,7 @@ export function PagePart({ part }) {
       return (
         <Section id="sessions">
           <h2>Choose a session</h2>
-          <SessionCards list={services} />
+          <SessionPicker list={services} />
         </Section>
       );
     case "steps":

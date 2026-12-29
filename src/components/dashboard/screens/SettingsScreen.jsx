@@ -5,7 +5,10 @@ import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import { logOut } from "@/lib/browser";
 import * as Auto from "@/lib/domain/automation";
+import { billingOf, CYCLES } from "@/lib/domain/billing";
 import { DAYS } from "@/lib/domain/booking";
+import { proAlerts, proOf } from "@/lib/domain/professional";
+import { formatDay, formatMoney } from "@/lib/text";
 import { setTheme, THEMES, useTheme } from "@/lib/theme";
 import { useDashboard } from "../DashboardProvider";
 import { Chevron } from "../parts/Chevron";
@@ -35,6 +38,19 @@ export function SettingsScreen() {
   const place = PLACES[placeOf(state)];
   const sends = [Auto.mailBy(auto) && "Email", view.linked("whatsapp") && "WhatsApp"].filter(
     Boolean,
+  );
+
+  const { cycle, cancelledAt } = billingOf(account);
+  const plan = CYCLES[cycle];
+  const pro = proOf(account);
+  const [alert] = proAlerts(account, view.today);
+  const proLine = alert ? (
+    <Todo>
+      {alert.label} {alert.over ? "ended" : "ends"}{" "}
+      {formatDay(alert.day, { day: "numeric", month: "long" })}
+    </Todo>
+  ) : (
+    pro.body || pro.qualification || "Membership, insurance, first aid and DBS"
   );
 
   const setting = (key, icon, title, sub) => (
@@ -131,8 +147,14 @@ export function SettingsScreen() {
       <h2 className="sub">Your account</h2>
       <ul className="feed parts">
         {setting("profile", "clients", "Contact details", account.email || "Name, email and phone")}
-        {link("plan", "offer", "Plan and billing", "What you pay Falcoon")}
-        {link("/forgot", "lock", "Change password", "We’ll email you a link")}
+        {setting("pro", "check", "Qualifications and insurance", proLine)}
+        {link(
+          "plan",
+          "offer",
+          "Plan and billing",
+          cancelledAt ? <Todo>Cancelled</Todo> : `${formatMoney(plan.price)} ${plan.per}`,
+        )}
+        {setting("password", "lock", "Change password", "Logs out your other devices")}
         {link("/help", "chat", "Help", "Short answers")}
         <RowButton icon="logout" title="Log out" sub="On this device" onClick={() => run(logOut)} />
       </ul>

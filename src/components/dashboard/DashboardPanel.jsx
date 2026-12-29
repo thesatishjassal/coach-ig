@@ -8,6 +8,8 @@ import { MovePanel } from "./panels/calendar/MovePanel";
 import { NewBookingPanel } from "./panels/calendar/NewBookingPanel";
 import { SlotPanel } from "./panels/calendar/SlotPanel";
 import { AddReviewPanel } from "./panels/AddReviewPanel";
+import { BillingPanel } from "./panels/billing/BillingPanel";
+import { ReceiptPanel } from "./panels/billing/ReceiptPanel";
 import { BookingPanel } from "./panels/booking/BookingPanel";
 import { AskReviewPanel } from "./panels/AskReviewPanel";
 import { ClientPanel } from "./panels/ClientPanel";
@@ -45,6 +47,10 @@ function Content({ panel }) {
       return <RulePanel ruleKey={panel.key} />;
     case "invoice":
       return <InvoicePanel id={panel.id} credit={panel.credit} />;
+    case "billing":
+      return <BillingPanel part={panel.key} />;
+    case "receipt":
+      return <ReceiptPanel no={panel.no} />;
     case "setting":
       return <SettingPanel setting={panel.key} />;
     case "part":
@@ -60,7 +66,7 @@ function Content({ panel }) {
 const sideOf = ({ kind }) =>
   kind === "part" || kind === "session"
     ? "lft"
-    : kind === "invoice" || kind === "my-page"
+    : kind === "invoice" || kind === "receipt" || kind === "my-page"
       ? "full"
       : undefined;
 

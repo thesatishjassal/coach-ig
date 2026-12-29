@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { FalcoonLogo } from "@/components/ui/FalcoonLogo";
 import { Icon } from "@/components/ui/Icon";
 import { logOutAdmin } from "@/lib/browser";
 import { setTheme, THEMES, useTheme } from "@/lib/theme";
@@ -36,7 +37,7 @@ export function AdminShell({ children }) {
       <div className="shell founder">
         <nav className="side" aria-label="Main">
           <Link className="who" href="/admin">
-            Falcoon
+            <FalcoonLogo light />
             <small>Founder</small>
           </Link>
           {NAV.map(([path, label, icon]) => {
@@ -63,7 +64,9 @@ export function AdminShell({ children }) {
           </button>
         </nav>
         <header className="topbar">
-          <b className="who">Falcoon founder</b>
+          <b className="who">
+            <FalcoonLogo height={34} light />
+          </b>
           <button
             type="button"
             className="ico"

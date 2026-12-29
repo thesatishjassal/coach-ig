@@ -38,6 +38,13 @@ export function CoachDetails({ coach }) {
             started && (coach.pays?.join(", ") || <span className="badt">Not connected</span>),
           ],
           ["Meets on", coach.meets],
+          ["Plan", coach.plan && [coach.plan.name, coach.plan.paysBy].filter(Boolean).join(". ")],
+          [
+            "Cancelled",
+            coach.plan?.cancelledAt && (
+              <span className="badt">{view.date(coach.plan.cancelledAt)}</span>
+            ),
+          ],
           ["Monthly fee", coach.fee ? formatMoney(coach.fee) : "None"],
         ]}
       />

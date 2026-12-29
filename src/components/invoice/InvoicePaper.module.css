@@ -3,7 +3,7 @@
   margin: 0 auto;
   padding: 44px 26px;
   background: #fff;
-  color: #1a1d23;
+  color: #201f1d;
   font:
     16px/1.5 var(--font-source-sans),
     Arial,
@@ -25,7 +25,7 @@
 }
 .paper small {
   display: block;
-  color: #5b616b;
+  color: #69645d;
   font-size: 14px;
 }
 .top,
@@ -55,7 +55,7 @@
 }
 .lines td {
   padding: 11px 0;
-  border-bottom: 1px solid #dfe2e7;
+  border-bottom: 1px solid #e6e4e0;
   vertical-align: top;
 }
 .lines td:last-child {

@@ -22,6 +22,9 @@ export function SessionCards({ list }) {
               </PageLink>
             </h3>
             {service.summary && <p className="d">{service.summary}</p>}
+            {service.tags && (
+              <p className="tagl">{[service.tags.format, service.tags.platform].join(" · ")}</p>
+            )}
             <div className="pf n">
               <p>
                 <Price service={service} />

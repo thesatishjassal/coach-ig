@@ -3,7 +3,7 @@
 import { ImageField } from "../fields/ImageField";
 
 const COLOURS = [
-  "#012169",
+  "#241f1c",
   "#1a5fb4",
   "#23606e",
   "#1f6b43",

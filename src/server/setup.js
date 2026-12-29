@@ -2,8 +2,10 @@
 import "server-only";
 import * as Store from "@/lib/domain/booking";
 import { say } from "@/lib/domain/errors";
+import { kindOf } from "@/lib/domain/niches";
 import * as Types from "@/lib/domain/page-content";
-import { ACCOUNT_LINKS, WORK } from "@/lib/account";
+import { tagsOf } from "@/lib/domain/session-tags";
+import { ACCOUNT_LINKS } from "@/lib/account";
 import { DEMO } from "./config";
 import { getRuntime } from "./runtime";
 
@@ -30,14 +32,20 @@ const actions = {
     if (!service) throw say("That session isn’t there any more");
     service.image = payload.data;
   },
+  work(state, payload) {
+    const kind = kindOf(payload.type);
+    if (!kind) throw say("Choose what you do");
+    if (!kind.roles.includes(payload.role)) throw say("Choose which fits best");
+    /* starter wording for this work, never over a finished page */
+    if (state.page.type !== payload.type && !state.page.published) {
+      const { photo, place } = state.page;
+      state.page = { ...Types.blank(payload.type), photo: photo || "", place: place || "" };
+    }
+    state.page.role = payload.role;
+  },
   about(state, payload) {
     const name = oneLine(payload.name, 80);
     if (name.length < 2) throw say("Add your name");
-    if (!WORK.some(([type]) => type === payload.type)) throw say("Choose what you do");
-    /* starter wording for this work, never over a finished page */
-    if (state.page.type !== payload.type && !state.page.published) {
-      state.page = { ...Types.blank(payload.type), photo: state.page.photo || "" };
-    }
     Object.assign(state.account, { name, business: oneLine(payload.business, 80) });
     state.page.place = oneLine(payload.place, 80);
   },
@@ -49,10 +57,13 @@ const actions = {
     if (name.length < 2) throw say("Give the session a name");
     if (!(minutes >= 10 && minutes <= 240)) throw say("Choose how long it is");
     if (!(price >= 0 && price <= 5000)) throw say("Check the price");
+    const { format } = tagsOf(payload);
     const includes = (service.includes || []).map((line) =>
-      line.replace(/^\d+ minutes/, `${minutes} minutes`),
+      line
+        .replace(/^\d+ minutes/, `${minutes} minutes`)
+        .replace(/one to one|as a group/, format === "group" ? "as a group" : "one to one"),
     );
-    Object.assign(service, { includes, name, minutes, price, on: true });
+    Object.assign(service, { includes, name, minutes, price, format, on: true });
   },
   paylink(state, payload) {
     const url = oneLine(payload.url, 300);
@@ -96,6 +107,7 @@ export function accountView({ coach }) {
     paymentLink: state.account.paymentLink,
     page: {
       type: state.page.type || "",
+      role: state.page.role || "",
       place: state.page.place || "",
       photo: state.page.photo || "",
       published: !!state.page.published,
@@ -105,6 +117,7 @@ export function accountView({ coach }) {
       name: service.name,
       minutes: service.minutes,
       price: service.price,
+      format: tagsOf(service).format,
       image: service.image || "",
     })),
     links,

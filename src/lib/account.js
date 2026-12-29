@@ -1,15 +1,5 @@
 export const ACCOUNT_LINKS = ["stripe", "paypal", "google", "zoom", "mail", "whatsapp", "make"];
 
-/** The kinds of work a coach can choose when they set up. */
-export const WORK = [
-  ["nutrition", "Nutrition"],
-  ["training", "Personal training"],
-  ["yoga", "Yoga"],
-  ["counselling", "Counselling"],
-  ["life", "Life coaching"],
-  ["physio", "Physio"],
-];
-
 export const CONNECTIONS = {
   stripe: { title: "Stripe", about: "Cards, Apple Pay and Google Pay", logo: "stripe", long: true },
   paypal: { title: "PayPal", about: "A PayPal button next to the card", logo: "paypal" },
@@ -54,5 +44,5 @@ export function connectMessage(result, links) {
 export function setupStep({ connected, from }) {
   const name = connected ?? from;
   if (!name) return 0;
-  return name === "google" || name === "zoom" ? 3 : 2;
+  return name === "google" || name === "zoom" ? 4 : 3;
 }

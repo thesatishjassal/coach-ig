@@ -174,7 +174,7 @@ If only some calls go elsewhere, add their area to `ELSEWHERE` in `src/api/index
 |---|---|---|
 | `/`, `/pricing`, `/help`, `/terms`, `/privacy` | Everyone | Falcoon's website |
 | `/login`, `/register`, `/forgot`, `/reset` | Coach | Sign in, create an account (or use Google), or reset a password |
-| `/their-name/setup` | Coach | Four short steps: about you, first session, get paid, meet clients |
+| `/their-name/setup` | Coach | Five short steps: what you do, about you, first session, get paid, meet clients |
 | `/their-name` | Coach | Home. Anyone else is sent to the public page |
 | `/their-name/calendar`, `clients`, `business`, `profile`, `settings` | Coach | Calendar, Clients, Money, My page and Settings |
 | `/their-name/meetings`, `payments`, `automations`, `plan` | Coach | Opened from Settings: where you meet, getting paid, client messages, plan and billing |
@@ -287,7 +287,7 @@ Send it from a server, never from the public page itself, or visitors could read
 ## The data
 | File | What it holds |
 |---|---|
-| `account.json` | Name, business, contact details, video call link, payment link, time zone, which notifications show a card |
+| `account.json` | Plan and billing (never a full card number), qualifications and insurance, name, business, contact details, video call link, payment link, time zone, which notifications show a card |
 | `services.json` | Sessions: name, minutes, price, on sale or not |
 | `hours.json` | Working hours, gap, notice, how far ahead, time off, blocked times |
 | `clients.json` | Name, email, phone, private note |
@@ -316,7 +316,10 @@ Vercel has no disk that lasts, so whatever it builds is a preview, not the real 
 - Fill in `SITE_URL` (starting with https://) and `ADMIN_PASSWORD` in `.env`, and put the server behind HTTPS. It won't start on a public address without the HTTPS URL and admin password.
 - It has to keep running and needs a disk that lasts, so use a VPS, not Vercel. Run one copy only: bookings are kept in files, and two copies would overwrite each other.
 - Back up the whole `data/` folder. It's the only copy of everyone's bookings and logins.
-- Fill in the company details in `src/lib/company.js`.
+- Fill in the company details in `src/lib/company.js`, and `vatNo` once you are VAT registered.
+- Take real payments from coaches. The Plan and billing screens are ready but charge nobody. Swap the fields in
+  `src/components/dashboard/panels/billing/` for Stripe's own, have your server add each payment to
+  `account.billing.receipts` and set `renews`, then set `PLAN.charging` to `true` in `src/lib/company.js`.
 
 ## Look
 Light, Dark or Match device is in Settings, and is remembered on each device. All colours and shadows are at the top of `src/styles/dashboard.css`.

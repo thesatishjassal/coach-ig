@@ -24,7 +24,8 @@ export function SessionPage({ service }) {
   const { page } = view;
   const own = page.reviews.filter((review) => review.serviceId === service.id);
   const others = view.services.filter((other) => other.id !== service.id).slice(0, 3);
-  const where = view.where === "Video call" ? "a video call" : view.where;
+  const { platform } = service.tags;
+  const where = ["Google Meet", "Zoom"].includes(platform) ? platform : "a video call";
   const questions = [
     { q: "Where do we meet?", a: `Online, on ${where}. You get the link when you book.` },
     ...service.faqs,
@@ -58,6 +59,13 @@ export function SessionPage({ service }) {
                 </p>
               )}
             </div>
+            <ul className="facts2">
+              {[service.tags.format, service.tags.platform, service.tags.pay]
+                .filter(Boolean)
+                .map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+            </ul>
             {service.summary && <p className="voice">{service.summary}</p>}
             {service.detail && <p className="say">{service.detail}</p>}
             <section className="q">
@@ -99,7 +107,11 @@ export function SessionPage({ service }) {
               )}
               <h2>Next free times</h2>
               {quick}
-              <p className="sm">UK time. Pay online after you pick.</p>
+              <p className="sm">
+                UK time.
+                {service.price > 0 &&
+                  ` ${service.tags.pay}${service.pay === "offline" ? "" : " after you pick"}.`}
+              </p>
             </div>
           </aside>
         </div>

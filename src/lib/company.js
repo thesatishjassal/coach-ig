@@ -5,6 +5,8 @@ export const COMPANY = {
   legalName: "",
   number: "",
   address: "",
+  /** Your VAT number, once you are registered. Receipts and the plan page then show the VAT. */
+  vatNo: "",
   /** Where coaches write for help. The contact box shows once this is filled in. */
   email: "",
   /** When the terms and privacy pages last changed. */
@@ -14,7 +16,11 @@ export const COMPANY = {
 /** What a coach pays. The website and the Plan screen both read this. */
 export const PLAN = {
   name: "Falcoon",
-  price: 19,
+  price: 99,
+  /** For a whole year at once: two months free. */
+  yearly: 990,
+  /** True once a payment company really charges coaches. Until then the screens say no money is taken. */
+  charging: false,
   includes: [
     "Your own booking page",
     "Unlimited sessions and clients",
@@ -32,7 +38,7 @@ export const QUESTIONS = [
   },
   {
     q: "When do I start paying?",
-    a: `When your page goes live. Setting it up is free. After that it’s £${PLAN.price} a month.`,
+    a: `When your page goes live. Setting it up is free. After that it’s £${PLAN.price} a month, or £${PLAN.yearly} a year.`,
   },
   {
     q: "Do you take a cut of my bookings?",
@@ -40,7 +46,7 @@ export const QUESTIONS = [
   },
   {
     q: "How long does setup take?",
-    a: "Four short steps: about you, your first session, how you get paid and how you meet. Then we check your page and switch it on.",
+    a: "Five short steps: what you do, about you, your first session, how you get paid and how you meet. Then we check your page and switch it on.",
   },
   {
     q: "Do my clients need an account?",
@@ -64,6 +70,10 @@ export const HELP = [
   {
     q: "How do I refund a client?",
     a: "Open the booking and choose Refund. If they paid by card or PayPal through your page, the money goes back the same way.",
+  },
+  {
+    q: "How do I change or cancel my plan?",
+    a: "Open Settings, then Plan and billing. You can switch between monthly and yearly, or cancel, in a few taps.",
   },
   {
     q: "I forgot my password",

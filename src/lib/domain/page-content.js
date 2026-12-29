@@ -139,6 +139,57 @@ const TALK = {
       "Exercises shown, practised and written down, with what to look out for.",
     ),
   },
+  wellbeing: {
+    pains: [
+      "You\u2019re tired, even after a full night in bed.",
+      "You look after everyone else first.",
+      "Stress has become your normal.",
+      "You know what would help. There\u2019s never time.",
+    ],
+    gains: [
+      "Habits small enough to keep",
+      "A calmer end to the day",
+      "Making room for yourself",
+      "Noticing stress before it builds up",
+    ],
+    steps: steps(
+      "You leave with one habit",
+      "One small change to try this week, that fits your day.",
+    ),
+  },
+  speech: {
+    pains: [
+      "Finding the right words takes all your energy.",
+      "You avoid some calls, or some people.",
+      "Your child gets upset when they\u2019re not understood.",
+      "You don\u2019t know what kind of help you need.",
+    ],
+    gains: [
+      "Understanding what\u2019s going on",
+      "Going at a pace that suits you",
+      "Activities you can do at home",
+      "Other ways to say what you mean",
+    ],
+    steps: steps("You know what\u2019s next", "What we noticed, and what to practise at home."),
+  },
+  complementary: {
+    pains: [
+      "You keep going back to the same habit.",
+      "You\u2019ve tried willpower already.",
+      "Your mind won\u2019t switch off.",
+      "You\u2019re curious, and a little unsure.",
+    ],
+    gains: [
+      "Time to slow down",
+      "Looking at a habit in a new way",
+      "Knowing what to expect at every step",
+      "Something to listen to or practise at home",
+    ],
+    steps: steps(
+      "You decide what\u2019s next",
+      "We talk about how it felt, and whether to meet again.",
+    ),
+  },
   doctor: {
     pains: [
       "You\u2019ve been putting it off for weeks.",
@@ -187,13 +238,13 @@ const BASICS = {
     },
     "This isn\u2019t an emergency service. If you\u2019re in danger, call 999. To talk to someone now, call Samaritans free on 116 123, day or night.",
   ),
-  life: t("Life coach", "#4b3bb3", "You already know something has to change.", {
+  life: t("Life coach", "#9a4a2f", "You already know something has to change.", {
     q: "Is coaching the same as therapy?",
     a: "No. Coaching looks at what you want to do next. If therapy would suit you better, I\u2019ll say so.",
   }),
   physio: t(
     "Physiotherapist",
-    "#1a5fb4",
+    "#7a5a22",
     "Pain makes life smaller. Let\u2019s open it up again.",
     {
       q: "Do I need a GP referral?",
@@ -201,9 +252,32 @@ const BASICS = {
     },
     "Call 999 or go to A&E if you have back pain with new numbness around your genitals or bottom, or trouble peeing or controlling your bowels.",
   ),
+  wellbeing: t("Health coach", "#4f6b3a", "Feel like yourself again, one small habit at a time.", {
+    q: "Is this medical advice?",
+    a: "No. I help you change habits. Please see your GP about symptoms, or if you\u2019re worried about your health.",
+  }),
+  speech: t(
+    "Speech and language therapist",
+    "#8a4b2a",
+    "There\u2019s more than one way to be heard.",
+    {
+      q: "Does it work over a video call?",
+      a: "Often, yes. If I think meeting in person would suit you better, I\u2019ll tell you.",
+    },
+  ),
+  complementary: t(
+    "Hypnotherapist",
+    "#6b5238",
+    "A quiet hour to work on what you\u2019d like to change.",
+    {
+      q: "Will I be in control?",
+      a: "Yes. You can talk, move or stop at any time.",
+    },
+    "This doesn\u2019t replace medical care. Please keep taking any medicine you\u2019ve been given, and speak to your GP about symptoms.",
+  ),
   doctor: t(
     "Doctor",
-    "#0b4f8a",
+    "#5b4636",
     "Take your time. I want to hear all of it.",
     {
       q: "Is this instead of my GP?",

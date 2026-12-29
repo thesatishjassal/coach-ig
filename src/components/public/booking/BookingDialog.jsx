@@ -89,7 +89,7 @@ export function BookingDialog({ start, onClose }) {
   );
 
   if (!service) return null;
-  const online = !preview && !!(view.stripe || view.paypal);
+  const online = !preview && service.pay !== "offline" && !!(view.stripe || view.paypal);
   const order = {
     serviceId: service.id,
     day,

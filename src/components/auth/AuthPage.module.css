@@ -1,13 +1,13 @@
 /* A photo on one side, a short form on the other. On a phone, only the form. */
 .page {
-  --ink: #1a1d23;
-  --mute: #5b616b;
-  --line: #d9dee7;
-  --main: #012169;
+  --ink: #201f1d;
+  --mute: #69645d;
+  --line: #e6e1da;
+  --main: #241f1c;
   display: grid;
   grid-template-columns: 1fr 1fr;
   height: 100dvh;
-  background: #fff;
+  background: #fffdf9;
   color: var(--ink);
   font:
     400 16px/1.45 var(--font-hanken),
@@ -50,6 +50,9 @@
 }
 
 .brand {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
   color: var(--main);
   font:
     600 34px/1.2 var(--font-playfair),
@@ -84,18 +87,18 @@
   padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 14px;
-  background: #eff1f6;
+  background: #f5f3f0;
   color: inherit;
   font: inherit;
 }
 
 .box input::placeholder {
-  color: #68707d;
+  color: #7a746b;
   opacity: 1;
 }
 
 .box input:focus {
-  border-color: #2f55b5;
+  border-color: #96702f;
   outline: 3px solid rgb(47 85 181 / 24%);
   background: #fff;
 }
@@ -145,11 +148,11 @@
 }
 
 .submit:hover:not(:disabled) {
-  background: #0b338c;
+  background: #4a3d30;
 }
 
 .other:hover {
-  background: #f3f5f8;
+  background: #f8f6f3;
 }
 
 .submit:disabled,
@@ -238,7 +241,7 @@
   }
 }
 
-/* The founder's own login: no photo, on navy */
+/* The founder's own login: no photo, on the dark colour */
 .founder {
   grid-template-columns: 1fr;
   background: var(--main);

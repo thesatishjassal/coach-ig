@@ -263,6 +263,30 @@ export function createAccounts(DATA) {
       keep();
       return u;
     },
+    /* trusted skips the old password: only for a login that is open to everyone on this computer */
+    async changePassword({ id }, { current, password: given }, trusted) {
+      const u = byId(id);
+      if (!u) throw say("Please log in again");
+      if (!trusted) {
+        if (!u.hash)
+          throw say("You log in with Google. To add a password, use the email link below.");
+        const miss = slow("in:" + u.email, 8),
+          k = await scrypt(String(current || "").slice(0, 200), u.salt);
+        if (!crypto.timingSafeEqual(k, Buffer.from(u.hash, "hex"))) {
+          miss();
+          throw say("Your current password isn\u2019t right");
+        }
+      }
+      if (given === current) throw say("Choose a password that\u2019s different from the old one");
+      const h = await lock(okPass(given)),
+        now = byId(id);
+      if (!now) throw say("Please log in again");
+      Object.assign(now, h);
+      endAll(now);
+      bad.delete("in:" + now.email);
+      keep();
+      return now;
+    },
     invite(given, id) {
       const email = okEmail(given);
       let u = byEmail(email);

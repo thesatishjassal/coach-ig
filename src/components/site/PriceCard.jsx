@@ -8,6 +8,7 @@ export function PriceCard() {
       <p className="amount">
         <b>£{PLAN.price}</b> a month
       </p>
+      <p className="tiny">Or £{PLAN.yearly} a year, which is two months free.</p>
       <ul>
         {PLAN.includes.map((line) => (
           <li key={line}>

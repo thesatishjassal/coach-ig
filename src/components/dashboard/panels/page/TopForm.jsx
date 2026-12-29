@@ -1,6 +1,8 @@
 "use client";
 
 import { Field, Select } from "@/components/ui/Field";
+import { NicheOptions } from "@/components/ui/NicheOptions";
+import { kindOf } from "@/lib/domain/niches";
 import * as Types from "@/lib/domain/page-content";
 import { ImageField } from "../fields/ImageField";
 import { useText } from "./use-text";
@@ -14,7 +16,10 @@ export function TopForm(props) {
     const next = Types.T[type];
     set({
       type,
-      role: values.role === was.role ? next.role : values.role,
+      role:
+        values.role === was.role || kindOf(values.type)?.roles.includes(values.role)
+          ? next.role
+          : values.role,
       line: values.line === was.line ? next.line : values.line,
     });
   }
@@ -35,17 +40,18 @@ export function TopForm(props) {
       />
       <div className="pair">
         <Select
-          label="Type of coach"
+          label="Type of work"
           value={values.type}
           onChange={(event) => changeType(event.target.value)}
         >
-          {Object.entries(Types.T).map(([key, type]) => (
-            <option key={key} value={key}>
-              {type.label}
-            </option>
-          ))}
+          <NicheOptions current={values.type} />
         </Select>
-        <Field label="Occupation" {...text("role")} maxLength={60} />
+        <Field label="Occupation" {...text("role")} maxLength={60} list="roles" />
+        <datalist id="roles">
+          {kindOf(values.type)?.roles.map((role) => (
+            <option key={role} value={role} />
+          ))}
+        </datalist>
       </div>
     </>
   );

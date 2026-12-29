@@ -1,8 +1,9 @@
 "use client";
 
+import { PLAN } from "@/lib/company";
 import { useRouter } from "next/navigation";
 import { Field, Select } from "@/components/ui/Field";
-import * as Types from "@/lib/domain/page-content";
+import { NicheOptions } from "@/components/ui/NicheOptions";
 import { firstName } from "@/lib/text";
 import { nameOf } from "../admin-view";
 import { useAdmin } from "../AdminProvider";
@@ -36,12 +37,8 @@ export function CoachForm({ coach }) {
         <>
           <Field label="Name" name="name" defaultValue={coach?.name} required maxLength={80} />
           <Field label="Business" name="business" defaultValue={coach?.business} />
-          <Select label="Type of coach" name="type" defaultValue={coach?.type ?? "nutrition"}>
-            {Object.entries(Types.T).map(([key, type]) => (
-              <option key={key} value={key}>
-                {type.label}
-              </option>
-            ))}
+          <Select label="Type of work" name="type" defaultValue={coach?.type ?? "nutrition"}>
+            <NicheOptions current={coach?.type} />
           </Select>
           <Field label="Email" name="email" type="email" defaultValue={coach?.email} required />
           <Field label="Phone" name="phone" type="tel" defaultValue={coach?.phone} />
@@ -57,7 +54,7 @@ export function CoachForm({ coach }) {
         step="0.01"
         inputMode="decimal"
         required
-        defaultValue={coach?.fee ?? 19}
+        defaultValue={coach?.fee ?? PLAN.price}
       />
     </AdminForm>
   );

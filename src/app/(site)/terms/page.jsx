@@ -24,8 +24,9 @@ export default function TermsPage() {
       </p>
       <h2>Price</h2>
       <p>
-        Setup is free. Once your page is live, Falcoon costs £{PLAN.price} a month. We’ll tell you
-        before the price changes. Stop when you like: you won’t be charged for the next month.
+        Setup is free. Once your page is live, Falcoon costs £{PLAN.price} a month, or £
+        {PLAN.yearly} a year. We’ll tell you before the price changes. Stop when you like: you won’t
+        be charged again.
       </p>
       <h2>Payments from clients</h2>
       <p>

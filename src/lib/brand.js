@@ -18,11 +18,11 @@ function darkenTo(colour, contrast) {
 
 /** The colours the public page's styles use, as CSS. */
 export function brandCss(hex) {
-  const colour = parse(/^#[0-9a-f]{6}$/i.test(hex) ? hex : "#012169");
+  const colour = parse(/^#[0-9a-f]{6}$/i.test(hex) ? hex : "#241f1c");
   const deep = darkenTo(colour, 5);
   const hero = darkenTo(deep, 13);
   const rgb = (value) => value.map(Math.round).join();
   return `:root:root{--hero:${rgb(hero)};--brand:rgb(${rgb(colour)});--on:${
-    whiteContrast(colour) >= 4.5 ? "#fff" : "#16181d"
+    whiteContrast(colour) >= 4.5 ? "#fff" : "#1b1a18"
   };--deep:rgb(${rgb(deep)})}`;
 }

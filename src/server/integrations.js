@@ -344,7 +344,7 @@ export function createIntegrations({ DATA, read, change, env, site, root, id: co
       b = s.bookings.find((x) => x.id === id),
       c = b && s.clients.find((x) => x.id === b.clientId);
     if (!b || !c) return;
-    const by = b.meet ? b.meet.by : Auto.meetBy(a);
+    const by = b.meet ? b.meet.by : Auto.meetByFor(s, b);
     if (!by || !keys[by]) return;
     const gone = (e) => {
       if (![404, 410].includes(statusOf(e))) throw e;
@@ -1126,7 +1126,7 @@ export function createIntegrations({ DATA, read, change, env, site, root, id: co
               ? !b.meet.gone && (b.status === "cancelled" || b.meet.start !== b.start)
               : b.status === "booked" &&
                 !b.link &&
-                Auto.meetBy(s.auto) &&
+                Auto.meetByFor(s, b) &&
                 Auto.rule(s.auto, "meet").on &&
                 Date.parse(b.start) > now)
           )

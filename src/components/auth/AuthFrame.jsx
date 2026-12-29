@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { FalcoonLogo } from "@/components/ui/FalcoonLogo";
 import styles from "./AuthPage.module.css";
 
 const TITLES = {
@@ -61,7 +62,7 @@ export function AuthFrame({ mode, preview, children }) {
       <main className={styles.main}>
         <div className={styles.box}>
           <Link className={styles.brand} href="/">
-            Falcoon
+            <FalcoonLogo height={56} />
           </Link>
           <h1>{preview ? "Look around Falcoon" : TITLES[mode]}</h1>
           {children}

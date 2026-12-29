@@ -1,22 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { Field, Switch, TextArea } from "@/components/ui/Field";
+import { Field, Select, Switch, TextArea } from "@/components/ui/Field";
+import { REGISTERED } from "@/lib/domain/automation";
 import { useDashboard } from "../../DashboardProvider";
 import { SaveForm } from "../../parts/SaveForm";
+import { Choice } from "./Choice";
 import { useSave } from "./use-save";
 
+const KINDS = [
+  ["sole", "Sole trader"],
+  ["limited", "Limited company"],
+];
 const TAXES = [
   ["none", "No"],
-  ["VAT", "VAT (UK)"],
-  ["GST", "GST"],
+  ["VAT", "Yes"],
 ];
 
+/** The coach's own invoices, with what GOV.UK says they must show. */
 export function InvoiceSetting() {
   const { state, openPanel } = useDashboard();
   const { invoice } = state.auto;
   const save = useSave();
-  const [tax, setTax] = useState(invoice.tax);
+  const [kind, setKind] = useState(invoice.kind);
+  const [tax, setTax] = useState(invoice.tax === "VAT" ? "VAT" : "none");
+  const limited = kind === "limited";
   return (
     <>
       <SaveForm
@@ -26,46 +34,80 @@ export function InvoiceSetting() {
           Every payment gets its own numbered invoice. You don’t have to do anything.
         </p>
         <Switch name="on" label="Make invoices for me" defaultChecked={invoice.on} />
+        <Choice
+          label="Your business is a"
+          name="kind"
+          options={KINDS}
+          value={kind}
+          onChange={setKind}
+        />
         <Field
-          label="Name on the invoice"
+          label={limited ? "Registered company name" : "Your full name"}
           name="legal"
           defaultValue={invoice.legal}
           maxLength={120}
-          placeholder={state.account.business || state.account.name}
-          hint="Your own name, or your registered company name."
+          required={limited}
+          placeholder={limited ? "Your Company Ltd" : state.account.name}
+          hint={
+            limited
+              ? "Exactly as it is at Companies House."
+              : "Your business name shows as well, if you use one."
+          }
         />
+        {/* kept in the form while hidden, so switching and back loses nothing */}
+        <div hidden={!limited}>
+          <div className="pair">
+            <Field
+              label="Company number"
+              name="companyNo"
+              defaultValue={invoice.companyNo}
+              maxLength={12}
+              placeholder="01234567"
+            />
+            <Select label="Registered in" name="registered" defaultValue={invoice.registered}>
+              {REGISTERED.map((place) => (
+                <option key={place}>{place}</option>
+              ))}
+            </Select>
+          </div>
+        </div>
         <TextArea
-          label="Business address"
+          label={limited ? "Registered office address" : "Business address"}
           name="address"
           defaultValue={invoice.address}
           rows={3}
           maxLength={300}
+          placeholder={"Street\nTown\nPostcode"}
+          hint={
+            limited
+              ? "Companies must show this on their website too, so we add it to the foot of your page."
+              : "Where legal papers can reach you."
+          }
         />
-        <fieldset className="two-way tax">
-          <legend className="lab">Do you charge tax?</legend>
-          {TAXES.map(([kind, label]) => (
-            <label key={kind}>
-              <input
-                type="radio"
-                name="tax"
-                value={kind}
-                checked={tax === kind}
-                onChange={() => setTax(kind)}
-              />
-              <span>{label}</span>
-            </label>
-          ))}
-        </fieldset>
-        <p className="mute small" style={{ margin: "10px 0 16px" }}>
-          Not registered for VAT or GST? Choose No. If you’re not sure, ask an accountant before you
-          switch it on.
+        <Choice
+          label="Are you VAT registered?"
+          name="tax"
+          options={TAXES}
+          value={tax}
+          onChange={setTax}
+        />
+        <p className="mute small" style={{ margin: "0 0 16px" }}>
+          You must register once your sales go over £90,000 in 12 months.{" "}
+          <a href="https://www.gov.uk/register-for-vat" target="_blank" rel="noopener noreferrer">
+            Read more on GOV.UK
+          </a>
         </p>
-        {/* kept in the form while hidden, so switching to No and back loses nothing */}
         <div hidden={tax === "none"}>
           <div className="pair">
-            <Field label="Tax number" name="taxNo" defaultValue={invoice.taxNo} maxLength={30} />
             <Field
-              label="Rate (%)"
+              label="VAT number"
+              name="taxNo"
+              defaultValue={invoice.taxNo}
+              maxLength={30}
+              placeholder="GB 123 4567 89"
+            />
+            <Field
+              label="VAT rate (%)"
               name="rate"
               type="number"
               min={0}

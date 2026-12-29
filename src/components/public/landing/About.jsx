@@ -6,9 +6,12 @@ import { Section } from "./Section";
 
 export function About({ view }) {
   const { page } = view;
-  const facts = [page.experience, page.place, page.languages && `Speaks ${page.languages}`].filter(
-    Boolean,
-  );
+  const facts = [
+    page.experience,
+    page.place,
+    page.languages && `Speaks ${page.languages}`,
+    ...(view.pro ?? []),
+  ].filter(Boolean);
   return (
     <Section id="about" className="me">
       <div className="mebox">

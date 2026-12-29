@@ -11,6 +11,7 @@ import { SaveForm } from "../parts/SaveForm";
 import { FaqFields } from "./fields/FaqFields";
 import { ImageField } from "./fields/ImageField";
 import { toLines, URL_FIELD } from "./fields/text";
+import { SessionTags } from "./SessionTags";
 import { useShowProfile } from "./fields/use-show-profile";
 
 const NEW = { id: "", name: "", minutes: 60, price: 0, on: true, includes: [], faqs: [] };
@@ -22,8 +23,9 @@ export function SessionPanel({ id }) {
   const saved = Store.byId(state.services, id);
   const [value, setValue] = useState(saved ?? NEW);
   /* numbers are kept as typed, so a box can be empty for a moment */
-  const [price, setPrice] = useState(saved ? String(saved.price) : "");
+  const [price, setPrice] = useState(saved?.price ? String(saved.price) : "");
   const [minutes, setMinutes] = useState(String(value.minutes));
+  const [free, setFree] = useState(!!saved && !saved.price);
   const [deleting, setDeleting] = useState(false);
 
   function set(change) {
@@ -68,32 +70,44 @@ export function SessionPanel({ id }) {
           maxLength={80}
           placeholder="First consultation"
         />
-        <div className="pair">
-          <Field
-            label="Price (£)"
-            type="number"
-            min={0}
-            step="0.01"
-            required
-            value={price}
-            onChange={(event) => {
-              setPrice(event.target.value);
-              set({ price: +event.target.value });
-            }}
-          />
-          <Field
-            label="Minutes"
-            type="number"
-            min={5}
-            max={480}
-            required
-            value={minutes}
-            onChange={(event) => {
-              setMinutes(event.target.value);
-              set({ minutes: +event.target.value });
-            }}
-          />
-        </div>
+        <SessionTags
+          value={value}
+          free={free}
+          onFree={(next) => {
+            setFree(next);
+            set({ price: next ? 0 : +price });
+          }}
+          onChange={set}
+        >
+          <div className="pair">
+            {!free && (
+              <Field
+                label="Price (£)"
+                type="number"
+                min={0.01}
+                step="0.01"
+                required
+                value={price}
+                onChange={(event) => {
+                  setPrice(event.target.value);
+                  set({ price: +event.target.value });
+                }}
+              />
+            )}
+            <Field
+              label="Minutes"
+              type="number"
+              min={5}
+              max={480}
+              required
+              value={minutes}
+              onChange={(event) => {
+                setMinutes(event.target.value);
+                set({ minutes: +event.target.value });
+              }}
+            />
+          </div>
+        </SessionTags>
         <Field
           label="Who is it for?"
           {...text("summary")}

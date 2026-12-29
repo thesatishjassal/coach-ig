@@ -1,6 +1,6 @@
 /* Setup, and the practice sign-in pages. Same colours and type as the dashboard. */
-:root{--bg:#fff;--ink:#1a1d23;--soft:#5b616b;--line:#dfe3e9;--tint:#eef1f5;--main:#012169;--on:#fff;--good:#0b6b43;--goodbg:#e2f3ea;--wait:#7a4a00;--waitbg:#ffedcc;--bad:#a3212b;--field:#fff;--edge:#8a919c}
-:root[data-theme=dark]{--bg:#14171d;--ink:#eef0f4;--soft:#a9b0bc;--line:#2c323c;--tint:#222731;--main:#9db7ff;--on:#0b1330;--good:#8fdcb4;--goodbg:#173a2a;--wait:#ffd591;--waitbg:#43300d;--bad:#ff9ea4;--field:#1b1f27;--edge:#707886;color-scheme:dark}
+:root{--bg:#fff;--ink:#201f1d;--soft:#69645d;--line:#e8e5e0;--tint:#f4f2ef;--main:#241f1c;--on:#fff;--good:#0b6b43;--goodbg:#e2f3ea;--wait:#7a4a00;--waitbg:#ffedcc;--bad:#a3212b;--field:#fff;--edge:#99948d}
+:root[data-theme=dark]{--bg:#1a1917;--ink:#f3f1ef;--soft:#b9b4ac;--line:#373531;--tint:#2d2a26;--main:#e3c48a;--on:#251f16;--good:#8fdcb4;--goodbg:#173a2a;--wait:#ffd591;--waitbg:#43300d;--bad:#ff9ea4;--field:#23211f;--edge:#837d73;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font-hanken),system-ui,sans-serif}
@@ -69,10 +69,18 @@ details{margin-top:26px;border-top:1px solid var(--line)}summary{cursor:pointer;
 .said{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 20px;max-width:min(520px,calc(100vw - 32px));width:max-content;box-shadow:0 6px 24px rgba(0,18,66,.22)}.said:empty{display:none}
 @media (max-width:560px){h1{font-size:27px}.two{grid-template-columns:1fr}.two .pic.me{margin:0}.door{align-content:start;padding:clamp(24px,8vh,52px) 16px calc(24px + env(safe-area-inset-bottom))}.box{max-width:440px;padding:22px 18px;border-radius:14px}.mid{padding:24px 16px 80px}.top .mark{width:100%;padding-bottom:0}.top nav{width:100%;overflow-x:auto;margin:0;gap:2px;scrollbar-width:none}.top nav a,.top nav button{padding:0 9px}.rows li{gap:12px}.btn.small{min-height:44px;padding:4px 14px}.share{flex-wrap:wrap}}
 @media (prefers-reduced-motion:no-preference){.btn,.pic{transition:filter .15s,border-color .15s}}
-.pic svg,.logo svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}.pic svg{width:46px;height:46px}.logo svg{width:25px;height:25px;color:#1a1d23;stroke-width:1.7}
+.pic svg,.logo svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}.pic svg{width:46px;height:46px}.logo svg{width:25px;height:25px;color:#201f1d;stroke-width:1.7}
 
 /* The same calm shapes as the dashboard */
 h1,h2{font-weight:720;letter-spacing:-.028em}
-.btn{border-radius:999px;padding:7px 22px}.btn:active{transform:scale(.97)}.box{border-radius:28px;border-color:transparent;box-shadow:0 0 0 1px var(--line),0 14px 44px rgba(1,24,80,.08)}
+.btn{border-radius:999px;padding:7px 22px}.btn:active{transform:scale(.97)}.box{border-radius:28px;border-color:transparent;box-shadow:0 0 0 1px var(--line),0 14px 44px rgba(60,42,16,.08)}
 input:not([type=radio]):not([type=file]),select{min-height:50px;padding:8px 16px;border-color:transparent;border-radius:14px;background:var(--tint)}input:not([type=radio]):not([type=file]):focus,select:focus{outline:3px solid color-mix(in srgb,var(--main) 26%,transparent);outline-offset:0;border-color:var(--main);background:var(--field)}
 .pic{border-radius:24px}.pick label{border-color:transparent;border-radius:14px;background:var(--tint)}.tag{border-radius:999px}.share{border-radius:20px}
+
+/* What do you do? */
+.niche{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;flex:none}.niche .g{fill:#e8c98f}
+.niches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;margin:14px 0 0;padding:0}.niches legend{font-weight:680;font-size:17px;margin-bottom:8px;padding:0}
+.niches label{position:relative;display:grid;justify-items:center;align-content:center;gap:9px;text-align:center;min-height:128px;padding:14px 8px;border-radius:20px;background:var(--tint);cursor:pointer;font-weight:620;font-size:15px;line-height:1.2;transition:background .15s,box-shadow .15s}
+.niches input{position:absolute;opacity:0}.niches label:hover{box-shadow:inset 0 0 0 1px var(--edge)}.niches label:has(:checked){background:var(--field);box-shadow:inset 0 0 0 2.5px #96702f}.niches label:has(:focus-visible){outline:3px solid var(--main);outline-offset:2px}
+.jobs{margin-top:16px;grid-template-columns:repeat(2,1fr)}.jobs legend{margin-bottom:8px}.two2{grid-template-columns:repeat(2,1fr)}[data-theme=dark] .niche .g{fill:#96702f}
+@media (max-width:560px){.niches{gap:8px}.niches label{min-height:118px;padding:12px 4px;font-size:13.5px}}

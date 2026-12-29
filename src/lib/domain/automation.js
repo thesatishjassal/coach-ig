@@ -80,6 +80,8 @@ export const RULES = [
   },
 ];
 export const LINKS = ["stripe", "paypal", "google", "zoom", "mail", "whatsapp", "make"];
+/** Where a UK company can be registered. */
+export const REGISTERED = ["England and Wales", "Scotland", "Northern Ireland"];
 export const blank = () => ({
   rules: {},
   links: {},
@@ -89,6 +91,9 @@ export const blank = () => ({
   stats: {},
   invoice: {
     on: true,
+    kind: "sole",
+    companyNo: "",
+    registered: REGISTERED[0],
     legal: "",
     address: "",
     tax: "none",
@@ -127,6 +132,12 @@ const T = (v) => Date.parse(v || "") || 0;
 const ends = (b) => T(b.start) + b.minutes * MIN;
 export const mailBy = (a) =>
   a.links.google && a.links.google.on ? "google" : a.links.mail && a.links.mail.on ? "mail" : "";
+/** Which one makes the link for this booking. A session can have a platform of its own. */
+export function meetByFor(s, b) {
+  const platform = s.services.find((v) => v.id === b.serviceId)?.platform;
+  if (!platform) return meetBy(s.auto);
+  return s.auto.links[platform]?.on ? platform : "";
+}
 export const meetBy = (a) =>
   ["google", "zoom"]
     .filter((k) => a.links[k]?.on)
@@ -317,7 +328,7 @@ export function mail(s, job, site) {
     b = bookingOf(s, job),
     c = clientOf(s, job),
     r = rule(a, job.kind),
-    brand = s.page && /^#[0-9a-f]{6}$/i.test(s.page.brand) ? s.page.brand : "#012169";
+    brand = s.page && /^#[0-9a-f]{6}$/i.test(s.page.brand) ? s.page.brand : "#241f1c";
   const owes = b.payment === "unpaid" && b.price > 0 && b.status === "booked",
     link = join(s, b),
     inv = b.invoice && site ? site + "/invoice/" + b.invoice.key : "";
@@ -359,7 +370,7 @@ export function mail(s, job, site) {
       .map((x) => "\n\n" + x[0] + ": " + x[1])
       .join("");
   const html =
-    '<!doctype html><html lang="en-GB"><meta charset="utf-8"><body style="margin:0;background:#f4f5f7;padding:28px 12px;font:17px/1.55 Georgia,serif;color:#1a1d23"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:30px 28px"><p style="margin:0 0 22px;font-size:20px;color:' +
+    '<!doctype html><html lang="en-GB"><meta charset="utf-8"><body style="margin:0;background:#f7f6f4;padding:28px 12px;font:17px/1.55 Georgia,serif;color:#201f1d"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:30px 28px"><p style="margin:0 0 22px;font-size:20px;color:' +
     brand +
     '"><b>' +
     esc(s.account.business || s.account.name) +
@@ -369,11 +380,11 @@ export function mail(s, job, site) {
       .map((p) => '<p style="margin:0 0 16px">' + esc(p).replace(/\n/g, "<br>") + "</p>")
       .join("") +
     (box.length
-      ? '<table role="presentation" style="width:100%;border-top:1px solid #dfe2e7;border-bottom:1px solid #dfe2e7;margin:20px 0;font:15.5px/1.5 Arial,sans-serif">' +
+      ? '<table role="presentation" style="width:100%;border-top:1px solid #e6e4e0;border-bottom:1px solid #e6e4e0;margin:20px 0;font:15.5px/1.5 Arial,sans-serif">' +
         box
           .map(
             (x) =>
-              '<tr><td style="padding:7px 0;color:#5b616b;width:80px;vertical-align:top">' +
+              '<tr><td style="padding:7px 0;color:#69645d;width:80px;vertical-align:top">' +
               x[0] +
               '</td><td style="padding:7px 0">' +
               esc(x[1]) +
@@ -457,6 +468,10 @@ export function invoiceFor(s, b, now, key) {
       trading:
         i.legal && s.account.business && i.legal !== s.account.business ? s.account.business : "",
       address: i.address,
+      company:
+        i.kind === "limited" && i.companyNo
+          ? { number: i.companyNo, place: i.registered }
+          : undefined,
       email: (s.page && s.page.email) || s.account.email,
     },
     to: { name: c.name, email: c.email || "" },

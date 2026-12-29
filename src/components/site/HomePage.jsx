@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
+import { NicheIcon } from "@/components/ui/NicheIcon";
+import { NICHES } from "@/lib/domain/niches";
 import { QUESTIONS } from "@/lib/company";
 import { PriceCard } from "./PriceCard";
 import { QuestionList } from "./QuestionList";
@@ -27,7 +29,8 @@ export function HomePage() {
         <div>
           <h1>Get booked without a website.</h1>
           <p className="lead">
-            For coaches who work one to one. Clients pick a time, pay and get the link.
+            For UK coaches and therapists who sell sessions online. Clients pick a time, pay and get
+            the link.
           </p>
           <div className="go">
             <Link className="btn big" href="/register">
@@ -50,7 +53,7 @@ export function HomePage() {
           />
           <Image
             className="phone"
-            src="/photos/coach-page.jpg"
+            src="/photos/booking-page.jpg"
             alt="A sample coach’s booking page on a phone"
             width={780}
             height={1560}
@@ -59,7 +62,25 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="wrap">
+      <section className="wrap" id="who">
+        <h2>Made for what you do</h2>
+        {NICHES.map(({ group, kinds }) => (
+          <div key={group} className="who">
+            <h3>{group}</h3>
+            <ul>
+              {kinds.map(({ key, label, roles }) => (
+                <li key={key}>
+                  <NicheIcon name={key} size={52} />
+                  <b>{label}</b>
+                  <p>{roles.join(", ")}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section className="wrap" id="how-it-works">
         <h2>How it works</h2>
         <ol className="steps">
           {STEPS.map(([title, text]) => (
@@ -71,7 +92,7 @@ export function HomePage() {
         </ol>
       </section>
 
-      <section className="tint">
+      <section className="tint" id="features">
         <div className="wrap">
           <h2>Everything after “I’d like to book”</h2>
           <ul className="features">
@@ -87,7 +108,7 @@ export function HomePage() {
           </ul>
           <Image
             className="screen"
-            src="/photos/dashboard.png"
+            src="/photos/dashboard-home.png"
             alt="The dashboard with today’s sessions, money this month and what needs doing. Sample data."
             width={1280}
             height={800}

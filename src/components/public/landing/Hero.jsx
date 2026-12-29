@@ -19,6 +19,7 @@ export function Hero() {
   const invite = !page.photo && view.mine;
   /* their story has its own section further down; without it, it goes here */
   const story = page.sections.includes("about") ? "" : page.about;
+  const allOne = view.services.every((service) => service.format !== "group");
   const prices = view.services.map((service) => service.price);
   const from = money(Math.min(...prices));
   const price = new Set(prices).size > 1 ? `from ${from}` : from;
@@ -39,7 +40,15 @@ export function Hero() {
         </div>
         <p className="ft-hook">{page.line}</p>
         {story && <p className="ft-about">{story}</p>}
-        {open && <p className="ft-about n">One to one, online. Sessions {price}.</p>}
+        {open && (
+          <p className="ft-about n">
+            {allOne ? "One to one, online" : "Online"}.{" "}
+            {prices.includes(0) && prices.some(Boolean)
+              ? "Free and paid sessions"
+              : `Sessions ${price}`}
+            .
+          </p>
+        )}
         <div className="ft-do">
           {open ? (
             <>
