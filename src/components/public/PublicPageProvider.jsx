@@ -1,12 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { callApi } from "@/lib/api";
-import * as Store from "@/lib/domain/booking";
-import { syncClock } from "@/lib/server-clock";
-import { formatDay, formatMoney } from "@/lib/text";
-import { BookingDialog } from "./BookingDialog";
+import { api, useApi } from "@/api";
+import { serverTime } from "@/lib/server-clock";
+import { formatMoney } from "@/lib/text";
+import { daysOf } from "./days";
+import { countVisit, visitorToken } from "./visitor";
 
 const PublicPageContext = createContext(null);
 
@@ -16,66 +15,64 @@ export function usePublicPage() {
   return value;
 }
 
-let token = "";
-/** Marks this visitor's held time, so it still looks free to them. Made once per visit, in the browser only. */
-export function visitorToken() {
-  token ||= Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) =>
-    x.toString(16).padStart(2, "0"),
-  ).join("");
-  return token;
-}
-
-export const shortDay = (day) =>
-  formatDay(day, { weekday: "short", day: "numeric", month: "short" });
-export const longDay = (day) => formatDay(day, { weekday: "long", day: "numeric", month: "long" });
-
-export function PublicPageProvider({ slug, view: sent, paymentIntent, goTo, children }) {
-  const router = useRouter();
+/**
+ * Everything the public page's parts share: the coach's details, free times and opening the booking
+ * window. goTo is only given by the dashboard's preview, where nothing is really booked.
+ */
+export function PublicPageProvider({ slug, view: sent, goTo, children }) {
   const preview = !!goTo;
-  const [fresh, setFresh] = useState(null);
   const [booking, setBooking] = useState(null);
-  const view = fresh && !preview && fresh.now > sent.now ? fresh : sent;
+  const { data, reload } = useApi(() => api.page.load(slug, visitorToken()), [slug], {
+    initial: sent,
+  });
+  const view = preview ? sent : data;
 
-  /* only the coach sees a page that isn’t open yet, and nobody can book on it */
-  const closed = view.notice ? `${view.notice.title} ${view.notice.text}` : "";
+  /* only the coach and Falcoon see a page that isn’t open yet, and nobody can book on it */
+  const shut = view.notice ? `${view.notice.title} ${view.notice.text}` : "";
 
-  useEffect(() => syncClock(sent.now), [sent.now]);
+  const refresh = useCallback(async () => {
+    /* if this fails, the times already shown stay, and the server checks again before booking */
+    if (!preview) await reload();
+  }, [preview, reload]);
 
-  const book = useCallback((start) => setBooking({ ...start, key: Date.now() }), []);
+  /** Any call in api.page: send("hold", choice). */
   const send = useCallback(
-    async (action, payload) => {
+    async (name, details) => {
       if (preview) {
-        if (action === "hold") return { until: Date.now() + 600_000 };
+        if (name === "hold") return { until: Date.now() + 600_000 };
         throw new Error("This is a preview. Open your page to test a booking.");
       }
-      if (closed && action === "hold") throw new Error(closed);
-      return callApi(`/${slug}/api/${action}`, payload);
+      if (shut && name === "hold") throw new Error(shut);
+      return api.page[name](slug, details);
     },
-    [preview, slug, closed],
+    [preview, slug, shut],
   );
-  const refresh = useCallback(async () => {
-    if (preview) return;
-    try {
-      const next = await callApi(`/${slug}/api/page?t=${visitorToken()}`);
-      if (next.closed) router.refresh();
-      else setFresh(next);
-    } catch {
-      /* the times already shown stay, and the server checks again before booking */
-    }
-  }, [preview, slug, router]);
+  const book = useCallback((start) => setBooking({ ...start, key: Date.now() }), []);
+  const closeBooking = useCallback(() => setBooking(null), []);
 
+  /* the page may be a kept copy, up to a minute old, and the coach sees more than everyone else */
+  const { now } = sent;
+  useEffect(() => {
+    if (preview) return;
+    countVisit(slug).then(({ mine }) => {
+      if (mine || serverTime() - now > 60_000) void refresh();
+    });
+  }, [preview, slug, now, refresh]);
+
+  /* some banks have a page of their own, which sends the visitor back here after paying */
   const firstService = view.services[0]?.id;
   useEffect(() => {
-    if (!paymentIntent || !firstService) return;
+    const paid = new URLSearchParams(window.location.search).get("payment_intent");
+    if (preview || !paid || !firstService) return;
     window.history.replaceState(null, "", window.location.pathname);
-    send("paid", { id: paymentIntent }).then(
+    send("paidByCard", paid).then(
       (result) => {
         book({ serviceId: firstService, result });
         void refresh();
       },
       (error) => book({ serviceId: firstService, choose: true, error: error.message }),
     );
-  }, [paymentIntent, firstService, send, book, refresh]);
+  }, [preview, firstService, send, book, refresh]);
 
   const value = useMemo(
     () => ({
@@ -85,39 +82,18 @@ export function PublicPageProvider({ slug, view: sent, paymentIntent, goTo, chil
       open: view.takingBookings && view.services.length > 0,
       money: (amount) => (amount ? formatMoney(amount, view.currency) : "Free"),
       nextFree(service) {
-        const days = view.slots[service.minutes] ?? {};
+        const days = daysOf(view, service);
         const day = Object.keys(days).sort()[0];
         return view.takingBookings && day ? { day, time: days[day][0] } : null;
       },
+      booking,
       book,
+      closeBooking,
       goTo,
       send,
       refresh,
     }),
-    [slug, view, preview, book, goTo, send, refresh],
+    [slug, view, preview, booking, book, closeBooking, goTo, send, refresh],
   );
-
-  return (
-    <PublicPageContext.Provider value={value}>
-      {children}
-      {booking && (
-        <BookingDialog key={booking.key} start={booking} onClose={() => setBooking(null)} />
-      )}
-    </PublicPageContext.Provider>
-  );
+  return <PublicPageContext.Provider value={value}>{children}</PublicPageContext.Provider>;
 }
-
-/** The soonest a visitor could be seen, whichever session it is. */
-export function useSoonest() {
-  const { view, open, nextFree, book } = usePublicPage();
-  const service = open ? view.services.find((s) => nextFree(s)) : undefined;
-  const next = service && nextFree(service);
-  if (!service || !next) return null;
-  return {
-    label: `${shortDay(next.day)}, ${next.time}`,
-    pick: () => book({ serviceId: service.id, choose: true, ...next }),
-  };
-}
-
-export const daysOf = (view, service) => view.slots[service.minutes] ?? {};
-export const mondayOf = (day) => Store.addDays(day, -Store.weekday(day));

@@ -1,9 +1,11 @@
 "use client";
 
 import { AccountProvider, useAccount } from "@/components/account/AccountProvider";
-import { ConnectionRows } from "@/components/account/ConnectionRows";
+import { ConnectionRows } from "@/components/account/connections/ConnectionRows";
 import { useDashboard } from "../DashboardProvider";
-import { PageHead, UrlForm, useSayOnce } from "../parts";
+import { PageHead } from "../parts/PageHead";
+import { UrlForm } from "../parts/UrlForm";
+import { useSayOnce } from "../parts/use-say-once";
 
 function OtherLink() {
   const { account, save } = useAccount();

@@ -77,12 +77,12 @@ export function saveAccount(coach, payload) {
 /** Where a coach lands after connecting an account: what happened, and to which connection. */
 export function afterConnecting(coach, name, problem = "") {
   const query = new URLSearchParams(problem ? { problem, from: name } : { connected: name });
-  return `/${coach.slug}/${coach.read().page.published ? "connect" : "setup"}?${query}`;
+  return `/${coach.slug}/${coach.look().page.published ? "connect" : "setup"}?${query}`;
 }
 
 /** What the setup and connections screens show. */
 export function accountView({ coach }) {
-  const state = coach.read();
+  const state = coach.look();
   const links = Object.fromEntries(
     ACCOUNT_LINKS.map((name) => {
       const link = state.auto.links[name];

@@ -6,7 +6,7 @@ import { PublicPage } from "./PublicPage";
 /** The public page inside the coach's dashboard, showing changes that aren't saved yet. */
 export function PagePreview({ slug, initial }) {
   const [view, setView] = useState(initial);
-  const [serviceId, setServiceId] = useState("");
+  const [session, setSession] = useState("");
   const [look, setLook] = useState(null);
   const lastFocus = useRef("");
 
@@ -19,7 +19,7 @@ export function PagePreview({ slug, initial }) {
       const { view: next, focus } = event.data;
       setView({ ...next, mine: true });
       if (!focus) return;
-      setServiceId(focus.id ?? "");
+      setSession(focus.id ?? "");
       /* scroll when a different form opens, not at every letter */
       const id = JSON.stringify(focus);
       if (id !== lastFocus.current) setLook({ key: focus.key });
@@ -40,9 +40,9 @@ export function PagePreview({ slug, initial }) {
     <PublicPage
       slug={slug}
       view={view}
-      serviceId={serviceId}
+      session={session}
       goTo={(id) => {
-        setServiceId(id);
+        setSession(id);
         setLook({});
       }}
     />

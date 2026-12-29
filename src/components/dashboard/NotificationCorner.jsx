@@ -6,7 +6,9 @@ import { Icon } from "@/components/ui/Icon";
 import * as Store from "@/lib/domain/booking";
 import { plural } from "@/lib/text";
 import { useDashboard } from "./DashboardProvider";
-import { ExternalButton, NotificationFace } from "./parts";
+import { ExternalButton } from "./parts/ExternalButton";
+import { NotificationFace } from "./parts/NotificationFace";
+import { useOpenNotification } from "./use-open-notification";
 
 /** Bottom right: one card at a time, never a pile. */
 export function NotificationCorner({ onNotificationsScreen }) {
@@ -61,14 +63,4 @@ export function NotificationCorner({ onNotificationsScreen }) {
       {message && <p className="said">{message}</p>}
     </div>
   );
-}
-
-/** Opens the booking a notification is about, and marks it as read. */
-export function useOpenNotification() {
-  const { act, run, openPanel, dismissCards } = useDashboard();
-  return (notification) => {
-    dismissCards(notification.id);
-    openPanel({ kind: "booking", id: notification.bookingId });
-    if (!notification.read) void run(() => act("read", { id: notification.id }));
-  };
 }

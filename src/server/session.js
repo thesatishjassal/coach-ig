@@ -45,8 +45,10 @@ export async function readCookie(name) {
   return (await cookies()).get(name)?.value || "";
 }
 
+/** The cookie comes first: a build has no visitor and stops there, without opening anyone's records. */
 export async function currentUser() {
-  return getRuntime().accounts.who(await readCookie(SESSION_COOKIE));
+  const ticket = await readCookie(SESSION_COOKIE);
+  return getRuntime().accounts.who(ticket);
 }
 
 export async function signIn(user) {
@@ -94,7 +96,7 @@ export async function isAdmin() {
 export function homeOf(user) {
   const coach = getRuntime().byId(user.coach);
   if (!coach) return "/login";
-  return `/${coach.slug}${coach.read().page.published ? "" : "/setup"}`;
+  return `/${coach.slug}${coach.look().page.published ? "" : "/setup"}`;
 }
 
 /** Who is looking at this coach's address. Null when there is no such coach. */

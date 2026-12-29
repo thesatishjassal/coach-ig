@@ -5,9 +5,10 @@
 import * as Auto from "./automation";
 import { fail } from "./errors";
 import * as Types from "./page-content";
+import { addDays, DAY, dayOf, hhmm, MIN, mins, toTs, weekday } from "./time";
 
-export const MIN = 60000,
-  DAY = 86400000;
+export * from "./time";
+
 export const FILES = [
   "account",
   "services",
@@ -20,53 +21,6 @@ export const FILES = [
 ];
 export const KINDS = ["booking", "payment", "moved", "cancelled", "soon", "review"];
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-
-/* ---- time, always in the coach's own time zone ---- */
-const fmts = {};
-export function parts(ts, tz) {
-  const f =
-    fmts[tz] ||
-    (fmts[tz] = new Intl.DateTimeFormat("en-GB", {
-      timeZone: tz,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }));
-  const o = {};
-  f.formatToParts(new Date(ts)).forEach((p) => {
-    o[p.type] = p.value;
-  });
-  return o;
-}
-export const dayOf = (ts, tz) => {
-  const p = parts(ts, tz);
-  return p.year + "-" + p.month + "-" + p.day;
-};
-export const timeOf = (ts, tz) => {
-  const p = parts(ts, tz);
-  return p.hour + ":" + p.minute;
-};
-const offset = (ts, tz) => {
-  const p = parts(ts, tz);
-  return (
-    Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) -
-    Math.floor(ts / 1000) * 1000
-  );
-};
-export function toTs(day, time, tz) {
-  const g = Date.parse(day + "T" + time + ":00Z");
-  return g - offset(g - offset(g, tz), tz);
-}
-export const addDays = (day, n) =>
-  new Date(Date.parse(day + "T12:00:00Z") + n * DAY).toISOString().slice(0, 10);
-export const weekday = (day) => (new Date(day + "T12:00:00Z").getUTCDay() + 6) % 7; // 0 = Monday
-export const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
-export const hhmm = (m) =>
-  String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
 /* ---- reading ---- */
 export const byId = (list, id) => list.find((x) => x.id === id);
@@ -86,27 +40,31 @@ export function clash(s, from, to, ignoreId) {
   const k = s.hours.blocks.find((k) => Date.parse(k.start) < to && Date.parse(k.end) > from);
   return k ? { block: k } : null;
 }
-/* Free start times on a day, inside working hours, keeping the gap between sessions. */
-export function openTimes(s, day, minutes, now, ignoreId, holds) {
+/** Times already taken, as [from, to] pairs. Parsed once, however many slots are checked against them. */
+const takenTimes = (s, ignoreId, holds = []) => [
+  ...s.bookings
+    .filter((b) => b.status === "booked" && b.id !== ignoreId)
+    .map((b) => [start(b), end(b)]),
+  ...[...s.hours.blocks, ...holds].map((x) => [Date.parse(x.start), Date.parse(x.end)]),
+];
+/** Start times on a day that are inside working hours and leave the gap around everything in taken. */
+function timesAround(taken, s, day, minutes, now) {
   if (isOff(s, day)) return [];
-  const held = (a, z) =>
-    (holds || []).some((h) => Date.parse(h.start) < z && Date.parse(h.end) > a);
-  const tz = s.account.timezone,
-    gap = s.hours.gap * MIN,
+  const gap = s.hours.gap * MIN,
     out = [];
   s.hours.week[DAYS[weekday(day)]].forEach(([a, z]) => {
     for (let m = mins(a); m + minutes <= mins(z); m += 15) {
-      const t = toTs(day, hhmm(m), tz);
-      if (
-        t > now &&
-        !clash(s, t - gap, t + minutes * MIN + gap, ignoreId) &&
-        !held(t - gap, t + minutes * MIN + gap)
-      )
-        out.push(hhmm(m));
+      const t = toTs(day, hhmm(m), s.account.timezone),
+        from = t - gap,
+        to = t + minutes * MIN + gap;
+      if (t > now && !taken.some(([a, z]) => a < to && z > from)) out.push(hhmm(m));
     }
   });
   return out;
 }
+/** Free start times on a day. ignoreId is a booking being moved, holds are times other visitors picked. */
+export const openTimes = (s, day, minutes, now, ignoreId, holds) =>
+  timesAround(takenTimes(s, ignoreId, holds), s, day, minutes, now);
 
 /* A real offer: it has an end date, and the normal price comes back by itself after it. */
 export function offerOf(s, now) {
@@ -154,9 +112,7 @@ export function publicView(s, now, token) {
       video: v.video || "",
       rating: rate(rated.filter((r) => r.serviceId === v.id)),
     }));
-  const near = Object.assign({}, s, {
-    bookings: s.bookings.filter((b) => b.status === "booked" && end(b) > now - DAY),
-  });
+  const taken = takenTimes(s, null, holds).filter(([, to]) => to > now - DAY);
   const slots = {},
     first = dayOf(now, tz);
   if (a.takingBookings)
@@ -164,7 +120,7 @@ export function publicView(s, now, token) {
       const days = (slots[m] = {});
       for (let i = 0; i <= h.aheadDays; i++) {
         const d = addDays(first, i),
-          l = openTimes(near, d, m, from, null, holds);
+          l = timesAround(taken, s, d, m, from);
         if (l.length) days[d] = l;
       }
     });
@@ -888,6 +844,8 @@ const actions = {
     notify(s, now, "booking", b, { start: b.start });
     return Object.assign(booked(s, b), { paymentLink: b.price ? to : "" });
   },
+  "event.soon": (s, _p, now) =>
+    startingSoon(s, now).forEach((b) => notify(s, now, "soon", b, { start: b.start })),
   /* Sent by the coach's page, Make.com or a payment webhook. These create notifications. */
   "event.booking": (s, p, now) => {
     if (!s.account.takingBookings) fail("This coach isn\u2019t taking bookings right now");
@@ -941,18 +899,12 @@ export function apply(state, action, payload, now) {
     });
   return { state: s, result };
 }
-/* "Starts in 10 minutes": added once per booking time. Returns true if anything was added. */
-export function sweep(s, now) {
-  let added = false;
-  s.bookings.forEach((b) => {
+/** Booked sessions that start within 10 minutes and have no notice about it yet. */
+export const startingSoon = (s, now) =>
+  s.bookings.filter((b) => {
     const left = start(b) - now;
-    if (b.status !== "booked" || left <= 0 || left > 10 * MIN) return;
-    if (
-      s.notifications.some((n) => n.type === "soon" && n.bookingId === b.id && n.start === b.start)
-    )
-      return;
-    notify(s, now, "soon", b, { start: b.start });
-    added = true;
+    if (b.status !== "booked" || left <= 0 || left > 10 * MIN) return false;
+    return !s.notifications.some(
+      (n) => n.type === "soon" && n.bookingId === b.id && n.start === b.start,
+    );
   });
-  return added;
-}

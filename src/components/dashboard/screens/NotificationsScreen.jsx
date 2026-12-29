@@ -2,8 +2,9 @@
 
 import * as Store from "@/lib/domain/booking";
 import { useDashboard } from "../DashboardProvider";
-import { useOpenNotification } from "../NotificationCorner";
-import { NotificationFace, PageHead } from "../parts";
+import { useOpenNotification } from "../use-open-notification";
+import { NotificationFace } from "../parts/NotificationFace";
+import { PageHead } from "../parts/PageHead";
 
 export function NotificationsScreen() {
   const { state, view, act, run, dismissCards } = useDashboard();

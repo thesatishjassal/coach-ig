@@ -9,7 +9,7 @@ async function load({ params, searchParams }) {
   const { credit, embed } = await searchParams;
   const coach = getRuntime().bySlug(slug);
   await catchUp(coach);
-  const state = coach?.read();
+  const state = coach?.look();
   const booking = state?.bookings.find((b) => b.invoice?.key === key);
   if (!state || !booking) notFound();
   return { state, booking, credit: credit ? booking.credit : undefined, embed: !!embed };

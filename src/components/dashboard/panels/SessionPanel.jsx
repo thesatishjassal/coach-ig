@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import { Field, Switch, TextArea } from "@/components/ui/Field";
-import { copyText } from "@/lib/api";
+import { copyText } from "@/lib/browser";
 import * as Store from "@/lib/domain/booking";
 import { useDashboard } from "../DashboardProvider";
 import { servicesWith } from "../page-draft";
-import { PanelTop, SaveForm } from "../parts";
-import { FaqFields, ImageField, toLines, URL_FIELD, useShowProfile } from "./form-fields";
+import { PanelTop } from "../parts/PanelTop";
+import { SaveForm } from "../parts/SaveForm";
+import { FaqFields } from "./fields/FaqFields";
+import { ImageField } from "./fields/ImageField";
+import { toLines, URL_FIELD } from "./fields/text";
+import { useShowProfile } from "./fields/use-show-profile";
 
 const NEW = { id: "", name: "", minutes: 60, price: 0, on: true, includes: [], faqs: [] };
 

@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import * as Store from "@/lib/domain/booking";
 import { firstName } from "@/lib/text";
 import { useDashboard } from "../DashboardProvider";
-import { PageHead } from "../parts";
+import { PageHead } from "../parts/PageHead";
 
 function ClientRow({ client }) {
   const { view, openPanel } = useDashboard();

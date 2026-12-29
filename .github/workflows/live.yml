@@ -1,0 +1,30 @@
+# Opens the live site after Vercel puts a new version online. A broken page shows in red under Actions.
+name: Live site
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  # Your public address. Change it when you have your own domain.
+  SITE: https://coach-ig.vercel.app
+
+jobs:
+  open:
+    name: Open the main pages
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment_status.environment, 'Production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Each page must answer
+        run: |
+          for page in / /pricing /login /hannah-whitlock/page; do
+            curl --fail --silent --show-error --output /dev/null --max-time 30 \
+              --retry 5 --retry-delay 10 --retry-all-errors "$SITE$page"
+            echo "Open: $SITE$page"
+          done

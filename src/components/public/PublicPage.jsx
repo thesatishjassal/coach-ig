@@ -1,19 +1,29 @@
 "use client";
 
-import { LandingPage } from "./LandingPage";
+import { findService } from "@/lib/public-page";
+import { BookingDialog } from "./booking/BookingDialog";
+import { LandingPage } from "./landing/LandingPage";
+import { OpeningSoon } from "./OpeningSoon";
 import { PublicPageProvider, usePublicPage } from "./PublicPageProvider";
-import { SessionPage } from "./SessionPage";
+import { SessionPage } from "./session/SessionPage";
 
-function Shown({ serviceId }) {
-  const { view } = usePublicPage();
-  const service = view.services.find((s) => s.id === serviceId);
-  return service ? <SessionPage service={service} /> : <LandingPage />;
+function Shown({ session }) {
+  const { view, booking, closeBooking } = usePublicPage();
+  if (view.closed) return <OpeningSoon />;
+  const service = session && findService(view.services, session);
+  return (
+    <>
+      {service ? <SessionPage service={service} /> : <LandingPage />}
+      {booking && <BookingDialog key={booking.key} start={booking} onClose={closeBooking} />}
+    </>
+  );
 }
 
-export function PublicPage({ serviceId, ...provider }) {
+/** A coach's public page. session, an address or an id, opens that session's own page. */
+export function PublicPage({ session, ...provider }) {
   return (
     <PublicPageProvider {...provider}>
-      <Shown serviceId={serviceId} />
+      <Shown session={session} />
     </PublicPageProvider>
   );
 }

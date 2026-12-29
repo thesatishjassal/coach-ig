@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
-    "test": "vitest run",
     "format": "prettier --write .",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run --project code --project components",
+    "test:app": "vitest run --project app",
+    "check": "prettier --check . && npm run lint && npm test && npm run build && npm run test:app",
     "seed": "tsx --tsconfig jsconfig.json scripts/seed.js",
     "seed:empty": "tsx --tsconfig jsconfig.json scripts/seed.js --empty",
     "invite": "tsx --tsconfig jsconfig.json scripts/invite.js"
@@ -21,13 +23,16 @@
   },
   "devDependencies": {
     "@next/env": "^16.5.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "jsdom": "^29.1.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "vitest": "^4.1.12"
   },
   "engines": {
-    "node": ">=20.9"
+    "node": ">=22.13"
   }
 }

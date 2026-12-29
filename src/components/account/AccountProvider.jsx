@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
-import { callApi } from "@/lib/api";
+import { createContext, useContext } from "react";
+import { api, useApi } from "@/api";
+import { messageOf } from "@/lib/domain/errors";
 
 const AccountContext = createContext(null);
 
@@ -11,29 +12,28 @@ export function useAccount() {
   return value;
 }
 
-export const errorText = (error) => (error instanceof Error ? error.message : String(error));
-
-/** The coach's account and connections, for setup and for the dashboard's Connections screen. */
+/** The coach's account and connections, for setup and for the dashboard's connection screens. */
 export function AccountProvider({ initial, tell, children }) {
-  const [account, setAccount] = useState(initial);
-  const api = `/${initial.slug}/api`;
+  const { slug } = initial;
+  const { data: account, change } = useApi(() => api.account.load(slug), [slug], { initial });
 
-  async function save(payload) {
-    setAccount(await callApi(`${api}/me`, payload));
-  }
-  async function link(action, payload) {
-    await callApi(`${api}/${action}`, payload);
-    setAccount(await callApi(`${api}/me`));
-  }
+  /** Changes one connection, then shows them all as they are now. */
+  const relink = (work) =>
+    change(async () => {
+      await work();
+      return api.account.load(slug);
+    });
 
   return (
     <AccountContext.Provider
       value={{
         account,
-        save,
-        connect: (name, fields) => link("connect", { name, fields }),
-        disconnect: (name) => link("disconnect", { name }),
         tell,
+        save: (details) => change(() => api.account.save(slug, details)),
+        connect: (name, fields) => relink(() => api.account.connect(slug, name, fields)),
+        /* says so itself when it fails, so the button doesn't have to */
+        disconnect: (name) =>
+          relink(() => api.account.disconnect(slug, name)).catch((error) => tell(messageOf(error))),
       }}
     >
       {children}

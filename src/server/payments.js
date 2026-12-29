@@ -19,7 +19,7 @@ export async function withMeetingLink(coach, result) {
       .catch((error) => console.error("Meeting:", messageOf(error))),
     new Promise((resolve) => setTimeout(resolve, 6000)),
   ]);
-  const booking = Store.byId(coach.read().bookings, result.bookingId);
+  const booking = Store.byId(coach.look().bookings, result.bookingId);
   coach.soon();
   return booking?.link ? { ...result, meetingLink: booking.link } : result;
 }
@@ -31,7 +31,7 @@ async function bookPaid(coach, payload, giveBack) {
   } catch (error) {
     if (messageOf(error) !== "taken") throw error;
     await giveBack();
-    if (!(coach.read().hours.refunded || []).includes(payload.stripeId)) {
+    if (!(coach.look().hours.refunded || []).includes(payload.stripeId)) {
       coach.change("event.refunded", { stripeId: payload.stripeId });
     }
     throw say(TAKEN);
@@ -155,7 +155,7 @@ export async function startPayment(coach, method, payload) {
 
 /** Sends the money back where it came from, then marks it. */
 export async function refund(coach, id) {
-  const booking = Store.byId(coach.read().bookings, id);
+  const booking = Store.byId(coach.look().bookings, id);
   if (!booking || booking.payment !== "paid") throw say("This one hasn’t been paid");
   const { stripe, stripeKeys, paypal, paypalKeys } = coach.integrations;
   if (/^pi_/.test(booking.stripeId || "")) {

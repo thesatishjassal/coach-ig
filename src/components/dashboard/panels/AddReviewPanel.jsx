@@ -7,8 +7,9 @@ import { Segmented } from "@/components/ui/Segmented";
 import * as Types from "@/lib/domain/page-content";
 import { useDashboard } from "../DashboardProvider";
 import { pageWith } from "../page-draft";
-import { PanelTop, SaveForm } from "../parts";
-import { URL_FIELD } from "./form-fields";
+import { PanelTop } from "../parts/PanelTop";
+import { SaveForm } from "../parts/SaveForm";
+import { URL_FIELD } from "./fields/text";
 
 const KINDS = [
   ["words", "Words"],

@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import * as Store from "@/lib/domain/booking";
 import { formatDay } from "@/lib/text";
 import { useDashboard } from "../DashboardProvider";
-import { PageHead } from "../parts";
+import { PageHead } from "../parts/PageHead";
 
 /** Height of one hour, in pixels. */
 const HOUR = 60;

@@ -1,4 +1,4 @@
-import { QuestionList } from "@/components/site/pieces";
+import { QuestionList } from "@/components/site/QuestionList";
 import { COMPANY, HELP } from "@/lib/company";
 
 export const metadata = { title: "Help", description: "Short answers for coaches using Falcoon." };

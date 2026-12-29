@@ -7,6 +7,6 @@ export const GET = route(async (request) => {
   return picture(
     getRuntime()
       .byId(request.nextUrl.searchParams.get("c") || "k1")
-      ?.read().page.photo,
+      ?.look().page.photo,
   );
 });

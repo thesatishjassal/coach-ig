@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { logOut } from "@/lib/api";
-import { AccountProvider, errorText, useAccount } from "./AccountProvider";
+import { useEffect } from "react";
+import { useMessage } from "@/components/ui/use-message";
+import { logOut } from "@/lib/browser";
+import { AccountProvider, useAccount } from "./AccountProvider";
 
-function Header() {
-  const { account, tell } = useAccount();
+function Header({ onLogOut }) {
+  const { account } = useAccount();
   const base = `/${account.slug}`;
   return (
     <header className="top">
@@ -17,7 +18,7 @@ function Header() {
         <nav aria-label="Account">
           {/* nothing to wander off to until the page is finished */}
           {account.page.published && <Link href={base}>Dashboard</Link>}
-          <button type="button" onClick={() => logOut().catch((error) => tell(errorText(error)))}>
+          <button type="button" onClick={onLogOut}>
             Log out
           </button>
         </nav>
@@ -27,30 +28,19 @@ function Header() {
 }
 
 /** The frame around setup. */
-export function AccountShell({ initial, message = "", children }) {
-  const [said, setSaid] = useState(message);
-  const timer = useRef(undefined);
-
-  const tell = useCallback((text) => {
-    setSaid(text);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSaid(""), 6000);
-  }, []);
-
+export function AccountShell({ initial, message: first, children }) {
+  const { message, tell, run } = useMessage(6000, first);
   useEffect(() => {
-    if (!message) return;
     /* so reloading doesn't say it again */
-    window.history.replaceState(null, "", window.location.pathname);
-    timer.current = setTimeout(() => setSaid(""), 6000);
-    return () => clearTimeout(timer.current);
-  }, [message]);
+    if (first) window.history.replaceState(null, "", window.location.pathname);
+  }, [first]);
 
   return (
     <AccountProvider initial={initial} tell={tell}>
-      <Header />
+      <Header onLogOut={() => run(logOut)} />
       <main className="mid">{children}</main>
       <p className="said" role="status" aria-live="polite">
-        {said}
+        {message}
       </p>
     </AccountProvider>
   );

@@ -1,4 +1,4 @@
-import { LegalPage } from "@/components/site/pieces";
+import { LegalPage } from "@/components/site/LegalPage";
 import { PLAN } from "@/lib/company";
 
 export const metadata = { title: "Terms" };

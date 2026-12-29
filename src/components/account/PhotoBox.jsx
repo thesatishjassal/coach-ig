@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Picture } from "@/components/ui/Picture";
+import { messageOf } from "@/lib/domain/errors";
 import { PHOTO, shrinkImage } from "@/lib/images";
-import { errorText, useAccount } from "./AccountProvider";
+import { useAccount } from "./AccountProvider";
 
 /** An empty frame you tap, drop a picture on, or paste into. */
 export function PhotoBox({ slot, source, label, main }) {
@@ -20,7 +21,7 @@ export function PhotoBox({ slot, source, label, main }) {
       await save({ do: "photo", slot, data: file ? await shrinkImage(file, PHOTO) : "" });
       tell(file ? "Photo saved" : "Photo removed");
     } catch (error) {
-      tell(errorText(error));
+      tell(messageOf(error));
     } finally {
       setBusy(false);
     }

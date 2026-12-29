@@ -5,10 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import { formatMoney } from "@/lib/text";
-import { AdminHead, coachPath, CoachTag, OnOffSwitch, PersonLink } from "../admin-parts";
+import { AdminHead } from "../parts/AdminHead";
+import { coachPath } from "../parts/coach-path";
+import { CoachTag } from "../parts/CoachTag";
+import { OnOffSwitch } from "../parts/OnOffSwitch";
+import { PersonLink } from "../parts/PersonLink";
 import { typeOf } from "../admin-view";
 import { useAdmin } from "../AdminProvider";
-import { AddCoachButton } from "./AdminHomeScreen";
+import { AddCoachButton } from "../parts/AddCoachButton";
 
 const FILTERS = [
   ["all", "All"],

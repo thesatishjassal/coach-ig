@@ -1,28 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { api, useSend } from "@/api";
 import { Icon } from "@/components/ui/Icon";
-import { callApi } from "@/lib/api";
 
 /** A client leaving a review, from the link the coach sent. */
 export function ReviewForm({ slug, coach, reviewKey }) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { send, busy, error } = useSend(api.page.review);
   const [sent, setSent] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
     const review = Object.fromEntries(new FormData(event.currentTarget));
-    setBusy(true);
-    setError("");
-    try {
-      await callApi(`/${slug}/api/review`, { ...review, key: reviewKey });
-      setSent(true);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setBusy(false);
-    }
+    if (await send(slug, { ...review, key: reviewKey })) setSent(true);
   }
 
   if (sent) {

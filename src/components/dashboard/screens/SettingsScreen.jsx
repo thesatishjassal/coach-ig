@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
-import { logOut } from "@/lib/api";
+import { logOut } from "@/lib/browser";
 import * as Auto from "@/lib/domain/automation";
 import { DAYS } from "@/lib/domain/booking";
 import { setTheme, THEMES, useTheme } from "@/lib/theme";
 import { useDashboard } from "../DashboardProvider";
-import { Chevron, PageHead, RowButton } from "../parts";
-import { placeOf } from "./MeetingsScreen";
+import { Chevron } from "../parts/Chevron";
+import { PageHead } from "../parts/PageHead";
+import { RowButton } from "../parts/RowButton";
+import { placeOf } from "../meetings/place-of";
 
 const PLACES = { google: "Google Meet", zoom: "Zoom", own: "Your own link" };
 

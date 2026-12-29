@@ -5,10 +5,11 @@ import { BarChart } from "@/components/ui/BarChart";
 import { Segmented } from "@/components/ui/Segmented";
 import { periodRange } from "@/lib/periods";
 import { downloadCsv, formatMoney } from "@/lib/text";
-import { AdminHead, PaymentTable } from "../admin-parts";
+import { AdminHead } from "../parts/AdminHead";
+import { PaymentTable } from "../parts/PaymentTable";
 import { MONEY_KINDS, PAYMENT } from "../admin-view";
 import { useAdmin } from "../AdminProvider";
-import { CHART_STYLE } from "./AdminHomeScreen";
+import { CHART_STYLE } from "../parts/chart-style";
 
 const PAGE = 60;
 const PERIODS = [

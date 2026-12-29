@@ -7,21 +7,13 @@ import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import * as Store from "@/lib/domain/booking";
 import { formatDay, formatMoney } from "@/lib/text";
-import { AdminHead, coachPath, CoachRow } from "../admin-parts";
+import { AdminHead } from "../parts/AdminHead";
+import { coachPath } from "../parts/coach-path";
+import { CoachRow } from "../parts/CoachRow";
 import { MONEY_KINDS, nameOf } from "../admin-view";
 import { useAdmin } from "../AdminProvider";
-
-export const CHART_STYLE = { boxShadow: "none", padding: "34px 0 0", margin: "12px 0 4px" };
-
-export function AddCoachButton() {
-  const { openPanel } = useAdmin();
-  return (
-    <button type="button" className="btn main" onClick={() => openPanel({ kind: "form" })}>
-      <Icon name="plus" />
-      Add a coach
-    </button>
-  );
-}
+import { AddCoachButton } from "../parts/AddCoachButton";
+import { CHART_STYLE } from "../parts/chart-style";
 
 export function AdminHomeScreen() {
   const { state, view } = useAdmin();

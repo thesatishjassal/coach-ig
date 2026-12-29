@@ -1,23 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { callApi } from "@/lib/api";
-import { errorText } from "./AccountProvider";
+import { api, useSend } from "@/api";
+import { goTo } from "@/lib/browser";
 
 /** Stands in for a brand's sign-in page in the demo, where nothing is really connected. */
 export function PracticeScreen({ slug, name, title, tap }) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function finish() {
-    setBusy(true);
-    try {
-      const { go } = await callApi(`/${slug}/api/practice`, { name });
-      window.location.assign(go);
-    } catch (reason) {
-      setError(errorText(reason));
-      setBusy(false);
-    }
-  }
+  const { send, busy, error } = useSend(async () =>
+    goTo((await api.account.practice(slug, name)).go),
+  );
   return (
     <main className="door">
       <div className="box">
@@ -30,7 +20,7 @@ export function PracticeScreen({ slug, name, title, tap }) {
         <p className="err" role="alert">
           {error}
         </p>
-        <button type="button" className="btn wide" disabled={busy} onClick={finish}>
+        <button type="button" className="btn wide" disabled={busy} onClick={() => send()}>
           Finish practice
         </button>
         <a className="btn quiet wide" href={`/${slug}/connect?from=${name}`}>

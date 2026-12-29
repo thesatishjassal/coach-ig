@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatMoney, plural } from "@/lib/text";
-import { AdminHead } from "../admin-parts";
+import { AdminHead } from "../parts/AdminHead";
 import { nameOf } from "../admin-view";
 import { useAdmin } from "../AdminProvider";
 

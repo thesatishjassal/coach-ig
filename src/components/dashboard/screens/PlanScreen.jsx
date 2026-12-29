@@ -3,7 +3,7 @@
 import { Icon } from "@/components/ui/Icon";
 import { PLAN } from "@/lib/company";
 import { useDashboard } from "../DashboardProvider";
-import { PageHead } from "../parts";
+import { PageHead } from "../parts/PageHead";
 
 /** What the coach pays Falcoon. Card payments aren't connected yet, so nothing here can charge anyone. */
 export function PlanScreen() {

@@ -1,4 +1,5 @@
-import { PriceCard, QuestionList } from "@/components/site/pieces";
+import { PriceCard } from "@/components/site/PriceCard";
+import { QuestionList } from "@/components/site/QuestionList";
 import { QUESTIONS } from "@/lib/company";
 
 export const metadata = { title: "Pricing", description: "One plan with everything in it." };

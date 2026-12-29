@@ -43,6 +43,26 @@ describe("booking on the public page", () => {
     );
   });
 
+  it("lets nobody else hold or book a time that's gone, or one too close to it", () => {
+    const { state, day, time, serviceId } = openCoach();
+    const at = (minutes) => timeOf(toTs(day, time, tz) + minutes * 60_000, tz);
+    const booked = apply(
+      state,
+      "event.book",
+      { serviceId, day, time, token: "a".repeat(24), client },
+      now,
+    ).state;
+    booked.hours.gap = 30;
+    const pick = (action, when) =>
+      apply(booked, action, { serviceId, day, time: when, token: "b".repeat(24), client }, now);
+    for (const action of ["event.hold", "event.checkout", "event.book"]) {
+      expect(() => pick(action, time)).toThrow(/just gone/);
+      /* a 60 minute session and a 30 minute gap */
+      expect(() => pick(action, at(75))).toThrow(/just gone/);
+      expect(() => pick(action, at(90))).not.toThrow();
+    }
+  });
+
   it("holds a picked time for one visitor", () => {
     const { state, day, time, serviceId } = openCoach();
     const held = apply(

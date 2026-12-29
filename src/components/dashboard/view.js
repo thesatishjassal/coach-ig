@@ -90,7 +90,7 @@ export function createView(state, now, slug, site) {
       unpaid: `your ${session} is on ${at}. The ${money(b.price)} payment is still to do${account.paymentLink ? `. You can pay here: ${account.paymentLink}` : "."}`,
       moved: `I’ve moved your ${session} to ${at}. Let me know if that doesn’t work for you.`,
       cancelled: `I’ve had to cancel your ${session} on ${at}. Reply here and we’ll find another time.`,
-      review: `thanks for your ${session}. Could you leave a short review? It takes a minute: ${absolute(pagePath())}?review=${b.reviewKey}`,
+      review: `thanks for your ${session}. Could you leave a short review? It takes a minute: ${absolute(`/${slug}/review/${b.reviewKey}`)}`,
       booked: `you’re booked in for your ${session} on ${at}.${joinLink(b) ? ` Join here: ${joinLink(b)}` : ""}`,
     };
     return `${hi} ${text[kind]}${sign}`;

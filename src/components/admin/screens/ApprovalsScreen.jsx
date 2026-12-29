@@ -2,15 +2,13 @@
 
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
-import {
-  AdminHead,
-  ApproveButton,
-  coachPath,
-  DeclineButton,
-  Facts,
-  GoLiveSteps,
-  ViewPageLink,
-} from "../admin-parts";
+import { AdminHead } from "../parts/AdminHead";
+import { ApproveButton } from "../parts/ApproveButton";
+import { coachPath } from "../parts/coach-path";
+import { DeclineButton } from "../parts/DeclineButton";
+import { Facts } from "../parts/Facts";
+import { GoLiveSteps } from "../parts/GoLiveSteps";
+import { ViewPageLink } from "../parts/ViewPageLink";
 import { nameOf, townOf, typeOf } from "../admin-view";
 import { useAdmin } from "../AdminProvider";
 

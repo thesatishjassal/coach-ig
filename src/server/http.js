@@ -1,4 +1,5 @@
 import "server-only";
+import crypto from "node:crypto";
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { isExpected } from "@/lib/domain/errors";
@@ -15,6 +16,22 @@ export class HttpError extends Error {
 
 export const json = (body, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+/** The same, for a screen that asks every few seconds: 304 and no body while nothing has changed. */
+export function jsonIfNew(request, body) {
+  const text = JSON.stringify(body);
+  const version = `"${crypto.createHash("sha1").update(text).digest("base64url")}"`;
+  const headers = {
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json",
+    ETag: version,
+  };
+  /* a server in between may mark it as weak, with W/ in front */
+  const seen = request.headers.get("if-none-match")?.replace(/^W\//, "");
+  return seen === version
+    ? new Response(null, { status: 304, headers })
+    : new Response(text, { headers });
+}
 
 function failure(error) {
   if (error instanceof HttpError) return json({ error: error.message }, error.status);
@@ -73,11 +90,14 @@ export async function readJson(request) {
   return value;
 }
 
-/** A picture kept inside a coach's file as a data address. */
-export function picture(source) {
+/** A picture kept inside a coach's file as a data address. keep lets browsers and networks store it for a day. */
+export function picture(source, keep = false) {
   const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(source || "");
   if (!match) return new Response("Not found", { status: 404 });
   return new Response(Buffer.from(match[2], "base64"), {
-    headers: { "Content-Type": match[1], "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": match[1],
+      "Cache-Control": keep ? "public, max-age=86400" : "no-store",
+    },
   });
 }

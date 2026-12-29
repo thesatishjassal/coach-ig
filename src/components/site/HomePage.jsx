@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { QUESTIONS } from "@/lib/company";
-import { PriceCard, QuestionList } from "./pieces";
+import { PriceCard } from "./PriceCard";
+import { QuestionList } from "./QuestionList";
 
 const STEPS = [
   ["Set up your page", "Add your photo, a session and a price."],

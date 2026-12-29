@@ -327,7 +327,7 @@ export function mail(s, job, site) {
     btn.push(["Pay " + money(s, b.price), payLink(s, b)]);
   if (upcoming && link) btn.push(["Join the call", link]);
   if (job.kind === "thanks" && site && b.reviewKey)
-    btn.push(["Leave a review", site + "/page?review=" + b.reviewKey]);
+    btn.push(["Leave a review", site + "/review/" + b.reviewKey]);
   if (job.kind === "cancelled" && site) btn.push(["Book another time", site + "/page"]);
   const more = [];
   if (job.kind === "confirm" && b.invoice && inv)

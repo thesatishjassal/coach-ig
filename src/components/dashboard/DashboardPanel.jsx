@@ -2,20 +2,22 @@
 
 import { Panel } from "@/components/ui/Panel";
 import { useDashboard } from "./DashboardProvider";
-import {
-  BlockedPanel,
-  BlockPanel,
-  MovePanel,
-  NewBookingPanel,
-  SlotPanel,
-} from "./panels/BookInPanels";
+import { BlockedPanel } from "./panels/calendar/BlockedPanel";
+import { BlockPanel } from "./panels/calendar/BlockPanel";
+import { MovePanel } from "./panels/calendar/MovePanel";
+import { NewBookingPanel } from "./panels/calendar/NewBookingPanel";
+import { SlotPanel } from "./panels/calendar/SlotPanel";
 import { AddReviewPanel } from "./panels/AddReviewPanel";
-import { BookingPanel } from "./panels/BookingPanel";
-import { AskReviewPanel, ClientPanel, CreatePanel } from "./panels/ListPanels";
-import { InvoicePanel, MyPagePanel, RulePanel } from "./panels/PaperPanels";
-import { PartPanel } from "./panels/PartPanel";
+import { BookingPanel } from "./panels/booking/BookingPanel";
+import { AskReviewPanel } from "./panels/AskReviewPanel";
+import { ClientPanel } from "./panels/ClientPanel";
+import { CreatePanel } from "./panels/CreatePanel";
+import { InvoicePanel } from "./panels/InvoicePanel";
+import { MyPagePanel } from "./panels/MyPagePanel";
+import { RulePanel } from "./panels/RulePanel";
+import { PartPanel } from "./panels/page/PartPanel";
 import { SessionPanel } from "./panels/SessionPanel";
-import { SettingPanel } from "./panels/SettingPanels";
+import { SettingPanel } from "./panels/settings/SettingPanel";
 
 function Content({ panel }) {
   switch (panel.kind) {

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import * as Store from "@/lib/domain/booking";
-import { AdminHead, coachPath } from "../admin-parts";
+import { AdminHead } from "../parts/AdminHead";
+import { coachPath } from "../parts/coach-path";
 import { useAdmin } from "../AdminProvider";
 
 export function ActivityScreen() {

@@ -1,161 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
-import { BarChart } from "@/components/ui/BarChart";
 import { Icon } from "@/components/ui/Icon";
 import * as Store from "@/lib/domain/booking";
-import { formatDay, formatMoney, plural, whatsappNumber } from "@/lib/text";
-import {
-  AdminHead,
-  ApproveButton,
-  CoachTag,
-  DeclineButton,
-  Facts,
-  FeePaidButton,
-  GoLiveSteps,
-  OnOffSwitch,
-  PaidTag,
-  PaymentTable,
-  ViewPageLink,
-} from "../admin-parts";
+import { formatMoney, plural } from "@/lib/text";
+import { AdminHead } from "../parts/AdminHead";
+import { CoachTag } from "../parts/CoachTag";
+import { Facts } from "../parts/Facts";
+import { FeePaidButton } from "../parts/FeePaidButton";
+import { PaidTag } from "../parts/PaidTag";
+import { PaymentTable } from "../parts/PaymentTable";
+import { ViewPageLink } from "../parts/ViewPageLink";
 import { nameOf, townOf, typeOf } from "../admin-view";
 import { useAdmin } from "../AdminProvider";
-import { CHART_STYLE } from "./AdminHomeScreen";
-
-function Decision({ coach }) {
-  switch (coach.status) {
-    case "new":
-      return (
-        <>
-          <ApproveButton id={coach.id} />
-          <DeclineButton id={coach.id} />
-        </>
-      );
-    case "declined":
-      return <ApproveButton id={coach.id}>Approve after all</ApproveButton>;
-    case "live":
-    case "off":
-      return <OnOffSwitch coach={coach} label={<b>Page and bookings</b>} />;
-    default:
-      return null;
-  }
-}
-
-function BeforeLive({ coach }) {
-  return (
-    <section className="block wide">
-      <h2>Before going live</h2>
-      <GoLiveSteps coach={coach} />
-    </section>
-  );
-}
-
-function CoachSales({ coach }) {
-  const { view } = useAdmin();
-  const pace = view.pace("sales", coach.id);
-  const clients = view.clientsOf(coach.id);
-  return (
-    <section className="block wide">
-      <div className="chead">
-        <h2>Sales in {formatDay(view.today, { month: "long" })}</h2>
-      </div>
-      <p className="big num">{formatMoney(pace.now)}</p>
-      <p className="mute">{pace.words}</p>
-      <BarChart bars={view.bars("sales", "year", coach.id)} style={CHART_STYLE} tipTop={30} />
-      <div className="facts3" style={{ paddingTop: 14 }}>
-        <div>
-          <b className="num">{formatMoney(view.received("sales", 0, Infinity, coach.id))}</b>
-          <span className="mute">since the start</span>
-        </div>
-        <div>
-          <b className="num">{clients.length}</b>
-          <span className="mute">clients</span>
-        </div>
-        <div>
-          <b className="num">{clients.filter((client) => client.sessions > 1).length}</b>
-          <span className="mute">came back</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Details({ coach }) {
-  const { view, openPanel } = useAdmin();
-  const started = coach.status === "live" || coach.status === "off";
-  const phone = whatsappNumber(coach.phone);
-  return (
-    <section className="block">
-      <div className="chead">
-        <h2>Details</h2>
-        <button
-          type="button"
-          className="text"
-          onClick={() => openPanel({ kind: "form", id: coach.id })}
-        >
-          Edit
-        </button>
-      </div>
-      <Facts
-        list={[
-          ["Email", coach.email && <a href={`mailto:${coach.email}`}>{coach.email}</a>],
-          [
-            "Phone",
-            phone && (
-              <a href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer">
-                {coach.phone}
-              </a>
-            ),
-          ],
-          ["Joined", view.date(coach.joined)],
-          ["Live since", view.date(coach.liveAt)],
-          [
-            "Gets paid by",
-            started && (coach.pays?.join(", ") || <span className="badt">Not connected</span>),
-          ],
-          ["Meets on", coach.meets],
-          ["Monthly fee", coach.fee ? formatMoney(coach.fee) : "None"],
-        ]}
-      />
-    </section>
-  );
-}
-
-function Note({ coach }) {
-  const { act, run, tell } = useAdmin();
-  const [busy, setBusy] = useState(false);
-  async function save(event) {
-    event.preventDefault();
-    const note = new FormData(event.currentTarget).get("note");
-    setBusy(true);
-    await run(async () => {
-      await act("note", { id: coach.id, note });
-      tell("Note saved");
-    });
-    setBusy(false);
-  }
-  return (
-    <section className="block">
-      <h2>Note</h2>
-      <form onSubmit={save}>
-        <label className="f">
-          <span className="vh">Note</span>
-          <textarea
-            name="note"
-            maxLength={2000}
-            placeholder="Only Falcoon sees this"
-            defaultValue={coach.note}
-          />
-        </label>
-        <button className="btn" disabled={busy}>
-          Save note
-        </button>
-      </form>
-    </section>
-  );
-}
+import { BeforeLive } from "../coach/BeforeLive";
+import { CoachDetails } from "../coach/CoachDetails";
+import { CoachNote } from "../coach/CoachNote";
+import { CoachSales } from "../coach/CoachSales";
+import { Decision } from "../coach/Decision";
 
 export function CoachScreen({ id }) {
   const { state, view } = useAdmin();
@@ -216,8 +79,8 @@ export function CoachScreen({ id }) {
         )}
         {coach.status === "setup" && <BeforeLive coach={coach} />}
         {sales.length > 0 && <CoachSales coach={coach} />}
-        <Details coach={coach} />
-        <Note coach={coach} />
+        <CoachDetails coach={coach} />
+        <CoachNote coach={coach} />
         {fees.length > 0 && (
           <section className="block wide">
             <div className="chead">

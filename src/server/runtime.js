@@ -46,8 +46,8 @@ export class Coach {
   slug;
   dir;
   integrations;
-  /** Times of recent public requests, to slow down abuse. */
-  tries = [];
+  /** How many public requests came in this hour, from everyone and from each visitor. */
+  asked = { hour: 0, all: 0, by: new Map() };
   seen = {};
   started = new Set();
 
@@ -89,8 +89,14 @@ export class Coach {
     return state;
   }
 
+  /** The same records, only to look at. Kept in memory until something changes, so never edit them. */
+  look() {
+    return (this.kept ??= this.read());
+  }
+
   write(old, next) {
     writeState(this.dir, old, next);
+    this.kept = null;
   }
 
   change(action, payload) {
@@ -105,18 +111,23 @@ export class Coach {
     setImmediate(() => void this.integrations.tick());
   }
 
-  /** Counts a public request. False when there have been too many this hour. */
-  allowRequest() {
-    const now = Date.now();
-    this.tries = this.tries.filter((time) => time > now - 36e5);
-    if (this.tries.length >= 200) return false;
-    this.tries.push(now);
+  /**
+   * Counts a public request. False when this visitor has sent too many this hour, or everyone together
+   * has. One booking takes about three. People on the same phone network can share an address.
+   */
+  allowRequest(who) {
+    const hour = Math.floor(Date.now() / 36e5);
+    if (this.asked.hour !== hour) this.asked = { hour, all: 0, by: new Map() };
+    const mine = this.asked.by.get(who) ?? 0;
+    if (mine >= 200 || this.asked.all >= 20_000) return false;
+    this.asked.by.set(who, mine + 1);
+    this.asked.all++;
     return true;
   }
 
   /* Visits are counted on this server, with no cookies and nothing about the person. */
   count(what) {
-    const day = Store.dayOf(Date.now(), this.read().account.timezone);
+    const day = Store.dayOf(Date.now(), this.look().account.timezone);
     (this.seen[day] ??= { v: 0, s: 0 })[what]++;
   }
 
@@ -140,7 +151,7 @@ export class Coach {
   /** Publishable payment details, safe for the public page. */
   paymentOptions() {
     const options = {};
-    const links = this.read().auto.links;
+    const links = this.look().auto.links;
     const stripe = this.integrations.stripeKeys();
     const paypal = this.integrations.paypalKeys();
     if (stripe) {
@@ -218,7 +229,13 @@ function createRuntime() {
   };
 
   /* ---- Falcoon's own list of coaches ---- */
-  const saveAdmin = (file) => writeJson(adminFile, file);
+  let listed = null;
+  const saveAdmin = (file) => {
+    writeJson(adminFile, file);
+    listed = null;
+  };
+  /** The same list, only to look at. */
+  const lookAdmin = () => (listed ??= readAdmin());
 
   function readAdmin() {
     const file = JSON.parse(fs.readFileSync(adminFile, "utf8"));
@@ -260,9 +277,9 @@ function createRuntime() {
       const coach = byId(record.id);
       if (!coach) continue;
       record.slug = coach.slug;
-      record.finished = coach.read().page.published;
+      const state = coach.look();
+      record.finished = state.page.published;
       if (record.id === "k1") continue;
-      const state = coach.read();
       const on = (name) => !!state.auto.links[name]?.on;
       const offer = state.services.find((service) => service.on);
       const pays = ["stripe", "paypal"].filter(on).map((name) => LINK_LABELS[name]);
@@ -299,7 +316,7 @@ function createRuntime() {
         });
       }
     }
-    return Admin.join(file, byId("k1")?.read() ?? null);
+    return Admin.join(file, byId("k1")?.look() ?? null);
   }
 
   const admin = {
@@ -314,7 +331,7 @@ function createRuntime() {
         action,
         payload,
         Date.now(),
-        byId("k1")?.read().account.name,
+        byId("k1")?.look().account.name,
       );
       saveAdmin(out.state);
       return { state: adminView(out.state), result: out.result };
@@ -323,40 +340,50 @@ function createRuntime() {
 
   /* ---- a page is open only while Falcoon has it live and the coach has it switched on ---- */
   function statusOf(coach) {
-    const file = readAdmin();
+    const file = lookAdmin();
     if (coach.id === "k1") return Admin.shut(file) ? "off" : "live";
     return file.coaches.find((c) => c.id === coach.id)?.status || "new";
   }
   const isShut = (coach) => statusOf(coach) !== "live";
-  const isOpen = (coach, state) => state.page.published && !isShut(coach);
+  const isOpen = (coach) => coach.look().page.published && !isShut(coach);
 
   /** What the coach's own dashboard gets. */
-  const dashboardState = (coach, state = coach.read()) => ({
+  const dashboardState = (coach, state = coach.look()) => ({
     ...state,
     status: statusOf(coach),
   });
 
-  function publicPage(coach, owner, token, founder = false) {
-    const state = coach.read();
-    if (!isOpen(coach, state) && !owner && !founder) {
+  /**
+   * What the public page shows: the same for every visitor. The coach and Falcoon also see a page that
+   * isn't open yet, and a visitor's token keeps the time they are holding free for them.
+   */
+  function publicPage(coach, { owner = false, founder = false, token } = {}) {
+    const state = coach.look();
+    if (!isOpen(coach) && !owner && !founder) {
+      const { brand } = Types.fill(state.page);
       return {
         closed: true,
+        now: Date.now(),
         name: state.account.name,
-        page: { brand: Types.fill(state.page).brand },
-        mine: owner,
+        page: { brand },
+        services: [],
       };
     }
     const view = Store.publicView(state, Date.now(), token);
     /* only the coach and Falcoon get here while the page is closed: this tells them why */
     view.notice =
       founder && !owner
-        ? isOpen(coach, state)
+        ? isOpen(coach)
           ? null
           : FOUNDER_NOTICE
         : pageNotice({ status: statusOf(coach), published: state.page.published });
-    /* uploaded pictures are fetched on their own, not repeated inside the page */
-    const picture = (source, key) =>
-      source.startsWith("data:") ? `/${coach.slug}/page/photo${key ? `?s=${key}` : ""}` : source;
+    /* uploaded pictures are fetched on their own, not repeated inside the page. A new picture gets a
+       new address, so browsers can keep the old one */
+    const picture = (source, key = "me") => {
+      if (!source.startsWith("data:")) return source;
+      const version = crypto.createHash("sha1").update(source).digest("base64url").slice(0, 10);
+      return `/${coach.slug}/page/photo?s=${key}&v=${version}`;
+    };
     return {
       ...view,
       ...coach.paymentOptions(),

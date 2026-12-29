@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
-import { callApi } from "@/lib/api";
+import { logOutAdmin } from "@/lib/browser";
 import { setTheme, THEMES, useTheme } from "@/lib/theme";
-import { AdminPanel } from "./AdminPanel";
+import { AdminPanel } from "./panels/AdminPanel";
 import { useAdmin } from "./AdminProvider";
 
 const NAV = [
@@ -29,11 +29,7 @@ export function AdminShell({ children }) {
   const pathname = usePathname();
   const theme = useNextTheme();
   const waiting = view.waiting.length;
-  const logOut = () =>
-    run(async () => {
-      const { go } = await callApi("/auth/adminlogout", {});
-      window.location.assign(go);
-    });
+  const logOut = () => run(logOutAdmin);
 
   return (
     <>
