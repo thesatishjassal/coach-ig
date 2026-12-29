@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { BARE_ADDRESS } from "@/lib/bare-address";
+import { SHOWCASE } from "@/lib/showcase";
 import {
   ADMIN_COOKIE,
   ADMIN_PASSWORD,
@@ -11,6 +12,7 @@ import {
   SAMPLE_COOKIE,
   SESSION_COOKIE,
 } from "./config";
+import { catchUp } from "./catch-up";
 import { HttpError } from "./http";
 import { getRuntime } from "./runtime";
 
@@ -57,9 +59,16 @@ export async function signOut() {
   await setCookie(SAMPLE_COOKIE, "", 0);
 }
 
+/** The preview runs as several servers that share no records, so there the cookie itself proves the password. */
+const previewTicket = () =>
+  crypto.createHmac("sha256", ADMIN_PASSWORD).update("falcoon-admin").digest("base64url");
+
 export async function signInAdmin() {
   const { accounts } = getRuntime();
-  await setCookie(ADMIN_COOKIE, accounts.open({ admin: accounts.adminMark(ADMIN_PASSWORD) }), DAY);
+  const ticket = SHOWCASE
+    ? previewTicket()
+    : accounts.open({ admin: accounts.adminMark(ADMIN_PASSWORD) });
+  await setCookie(ADMIN_COOKIE, ticket, DAY);
 }
 
 export async function signOutAdmin() {
@@ -67,12 +76,18 @@ export async function signOutAdmin() {
   await setCookie(ADMIN_COOKIE, "", 0);
 }
 
-/** The admin dashboard has its own password, never a coach's. Without one it stays closed, except in the demo. */
-export const adminEnabled = () => !!ADMIN_PASSWORD || DEMO;
+/**
+ * The admin dashboard has its own password, never a coach's. Without one it stays closed, except in
+ * the demo on your own computer.
+ */
+export const adminEnabled = () => !!ADMIN_PASSWORD || (DEMO && !SHOWCASE);
 
 export async function isAdmin() {
-  if (!ADMIN_PASSWORD) return DEMO;
-  return getRuntime().accounts.admin(await readCookie(ADMIN_COOKIE), ADMIN_PASSWORD);
+  if (!ADMIN_PASSWORD) return adminEnabled();
+  const ticket = await readCookie(ADMIN_COOKIE);
+  return SHOWCASE
+    ? sameSecret(ticket, previewTicket())
+    : getRuntime().accounts.admin(ticket, ADMIN_PASSWORD);
 }
 
 /** Where a signed-in coach starts: their dashboard, or setup until their page is finished. */
@@ -100,6 +115,7 @@ export async function requireOwner(slug) {
   if (!found) notFound();
   if (!found.owner && (await headers()).has(BARE_ADDRESS)) redirect(`/${found.coach.slug}/page`);
   if (!found.owner) redirect(found.user ? homeOf(found.user) : "/login");
+  await catchUp(found.coach);
   return found;
 }
 

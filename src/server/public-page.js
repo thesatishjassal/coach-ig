@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { catchUp } from "./catch-up";
 import { getRuntime } from "./runtime";
 import { isAdmin, visit } from "./session";
 
@@ -8,5 +9,6 @@ import { isAdmin, visit } from "./session";
 export const loadPublicPage = cache(async (slug) => {
   const found = await visit(slug);
   if (!found) notFound();
+  await catchUp(found.coach);
   return getRuntime().publicPage(found.coach, found.owner, undefined, await isAdmin());
 });

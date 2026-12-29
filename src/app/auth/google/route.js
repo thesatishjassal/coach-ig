@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { redirect } from "next/navigation";
+import { SHOWCASE } from "@/lib/showcase";
 import { GOOGLE_STATE_COOKIE, SITE_URL } from "@/server/config";
 import { route } from "@/server/http";
 import { setCookie } from "@/server/session";
@@ -7,7 +8,7 @@ import { setCookie } from "@/server/session";
 /** Sends the coach to Google's own sign-in page. */
 export const GET = route(async () => {
   const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, TEST_API } = process.env;
-  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) redirect("/login");
+  if (SHOWCASE || !GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) redirect("/login");
   const state = crypto.randomBytes(18).toString("hex");
   await setCookie(GOOGLE_STATE_COOKIE, state, 900);
   const query = new URLSearchParams({

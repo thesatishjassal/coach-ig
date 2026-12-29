@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
 import { InvoicePaper } from "@/components/invoice/InvoicePaper";
+import { catchUp } from "@/server/catch-up";
 import { getRuntime } from "@/server/runtime";
 
 /** The key in the address is long and random, so only people with the link can open it. */
 async function load({ params, searchParams }) {
   const { slug, key } = await params;
   const { credit, embed } = await searchParams;
-  const state = getRuntime().bySlug(slug)?.read();
+  const coach = getRuntime().bySlug(slug);
+  await catchUp(coach);
+  const state = coach?.read();
   const booking = state?.bookings.find((b) => b.invoice?.key === key);
   if (!state || !booking) notFound();
   return { state, booking, credit: credit ? booking.credit : undefined, embed: !!embed };

@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/ui/Icon";
 import { pageNotice } from "@/lib/page-status";
+import { SHOWCASE } from "@/lib/showcase";
 import { useDashboard } from "./DashboardProvider";
 import { DashboardPanel } from "./DashboardPanel";
 import { NotificationCorner } from "./NotificationCorner";
@@ -119,6 +120,11 @@ export function DashboardShell({ children }) {
       </header>
 
       <main id="main" tabIndex={-1}>
+        {SHOWCASE && !here && (
+          <p className="paused">
+            <b>This is the sample account.</b> Change anything you like. Nothing is kept.
+          </p>
+        )}
         {notice && ["", "/profile"].includes(here) && (
           <p className="paused">
             <b>{notice.title}</b> {notice.text}{" "}

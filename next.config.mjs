@@ -1,6 +1,8 @@
 const nextConfig = {
   poweredByHeader: false,
   agentRules: false,
+  /* whatever Vercel builds is a preview, see src/lib/showcase.js */
+  env: { FALCOON_SHOWCASE: process.env.VERCEL ? "1" : "" },
   experimental: {
     agentUpgrade: false,
     /* each part of the site has its own root layout, so the 404 page needs its own too */

@@ -29,6 +29,13 @@ const copy = {
   },
   reset: { title: "Choose a new password", button: "Save password" },
   admin: { title: "Founder log in", button: "Log in" },
+  /* in place of login and register, see src/lib/showcase.js */
+  preview: {
+    title: "Look around Falcoon",
+    description:
+      "Sign-ups aren’t open yet. Try the sample account and change anything you like. Nothing is kept.",
+    button: "Open the sample account",
+  },
 };
 
 const PHOTOS = {
@@ -87,7 +94,7 @@ function goTo(path, problem) {
   window.location.assign(path);
 }
 
-export function AuthPage({ mode, google, sample, open: accounts }) {
+export function AuthPage({ mode, google, sample, preview, open: accounts }) {
   const [error, setError] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -98,7 +105,7 @@ export function AuthPage({ mode, google, sample, open: accounts }) {
     mode === "login" || mode === "reset" ? parseAuthHash(mode, hash) : { token: "", error: "" };
   const resetToken = fragment.token || savedResetToken;
   const fragmentError = mode === "reset" && resetToken ? "" : fragment.error;
-  const { title, description, button } = copy[mode];
+  const { title, description, button } = copy[preview ? "preview" : mode];
   const photo = mode === "register" ? PHOTOS.call : PHOTOS.desk;
 
   async function submit(event) {
@@ -187,6 +194,18 @@ export function AuthPage({ mode, google, sample, open: accounts }) {
             <p className={styles.success} role="status">
               If that email has an account, a link is on its way. Check your spam folder too.
             </p>
+          ) : preview ? (
+            <>
+              <p className={styles.description}>{description}</p>
+              {error && (
+                <p className={styles.error} role="alert">
+                  {error}
+                </p>
+              )}
+              <button className={styles.submit} disabled={busy} onClick={openSample} type="button">
+                {busy ? "Please wait…" : button}
+              </button>
+            </>
           ) : accounts ? (
             <div className={styles.form}>
               {mode === "login" ? (
@@ -307,7 +326,9 @@ export function AuthPage({ mode, google, sample, open: accounts }) {
           )}
 
           <p className={styles.footer}>
-            {mode === "login" ? (
+            {preview ? (
+              <Link href="/">Back to the website</Link>
+            ) : mode === "login" ? (
               <>
                 New here? <Link href="/register">Sign up</Link>
               </>

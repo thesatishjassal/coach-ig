@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { messageOf, say } from "@/lib/domain/errors";
+import { SHOWCASE } from "@/lib/showcase";
 import { ADMIN_PASSWORD, DEMO, SAMPLE_COOKIE, SITE_URL } from "@/server/config";
 import { HttpError, json, readJson, route } from "@/server/http";
 import { getRuntime } from "@/server/runtime";
@@ -39,6 +40,7 @@ async function sendResetLink(email) {
 
 const actions = {
   async register(payload) {
+    if (SHOWCASE) throw say("Sign-ups aren’t open yet. Try the sample account.");
     const { accounts, newCoach } = getRuntime();
     accounts.throttle("new", 60)();
     /* nothing to fill in while the login is open: a new test coach each time */

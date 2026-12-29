@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { SHOWCASE } from "@/lib/showcase";
 import { DEMO } from "./config";
 import { getRuntime } from "./runtime";
 import { currentUser, homeOf, openLogin } from "./session";
@@ -22,6 +23,7 @@ export async function openAccounts() {
 
 /** Which other ways to sign in to offer. */
 export const signInOptions = () => ({
+  preview: SHOWCASE,
   google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
   sample: DEMO && !!getRuntime().byId("k1"),
 });

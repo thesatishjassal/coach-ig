@@ -173,6 +173,15 @@ Send it from a server, never from the public page itself, or visitors could read
 
 "Starts in 10 minutes" is added by the server while the dashboard is open.
 
+## The preview on Vercel
+Vercel has no disk that lasts, so whatever it builds is a preview, not the real thing:
+
+- It shows the website, the sample coach's page and the sample dashboard. Log in and Sign up both offer the sample account.
+- Nothing is kept (the sample starts afresh at least every hour), no emails are sent and no money is taken, whatever keys you add there.
+- The founder dashboard stays closed until you add `ADMIN_PASSWORD` in Vercel, under Settings, Environment Variables, and redeploy.
+
+`vercel.json` tells Vercel this is a Next.js project. `src/lib/showcase.js` is the switch the code looks at.
+
 ## Putting it online
 - Don't upload `data/` with real clients to Vercel or any public host. Anyone could open those files.
 - Fill in `SITE_URL` (starting with https://) and `ADMIN_PASSWORD` in `.env`, and put the server behind HTTPS. It won't start on a public address without the HTTPS URL and admin password.

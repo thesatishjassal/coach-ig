@@ -1,12 +1,16 @@
 /** Sample records for a coach, dated around today, or an empty start for a real one. */
+import crypto from "node:crypto";
 import * as Auto from "@/lib/domain/automation";
 import * as S from "@/lib/domain/booking";
 import * as Types from "@/lib/domain/page-content";
 
-const inHex = (bytes) =>
-  Array.from(globalThis.crypto.getRandomValues(new Uint8Array(bytes)), (x) =>
-    x.toString(16).padStart(2, "0"),
-  ).join("");
+/** The same invoice address in every copy of the sample. A real invoice gets a random one. */
+const invoiceKey = (booking) =>
+  crypto
+    .createHash("sha256")
+    .update(`${booking.start} ${booking.clientId}`)
+    .digest("hex")
+    .slice(0, 24);
 
 export function sampleCoach(now, empty = false) {
   const tz = "Europe/London",
@@ -370,7 +374,7 @@ export function sampleCoach(now, empty = false) {
     .sort((a, b) => ((a.paidAt || "") < (b.paidAt || "") ? -1 : 1))
     .forEach((b) => {
       b.web = true;
-      Auto.invoiceFor(all, b, Date.parse(b.paidAt || ""), inHex(12));
+      Auto.invoiceFor(all, b, Date.parse(b.paidAt || ""), invoiceKey(b));
       if (b.payment === "refunded") Auto.creditFor(all, b, Date.parse(b.refundedAt || ""));
     });
   bookings.forEach((b) => {

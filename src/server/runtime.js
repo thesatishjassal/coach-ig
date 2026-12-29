@@ -15,9 +15,11 @@ import * as Store from "@/lib/domain/booking";
 import { messageOf } from "@/lib/domain/errors";
 import { FOUNDER_NOTICE, pageNotice } from "@/lib/page-status";
 import * as Types from "@/lib/domain/page-content";
+import { SHOWCASE } from "@/lib/showcase";
 import { createAccounts } from "./accounts";
 import { checkConfig, DATA_DIR, DEMO, SITE_URL } from "./config";
 import { createIntegrations } from "./integrations";
+import { sampleAdmin } from "./seed/admin";
 import { sampleCoach } from "./seed/coach";
 
 const LINK_LABELS = {
@@ -58,7 +60,7 @@ export class Coach {
     this.integrations = createIntegrations({
       DATA: dir,
       id,
-      env: process.env,
+      env: SHOWCASE ? {} : process.env, // the preview never emails anyone or takes money
       demo: DEMO,
       site: () => this.site,
       root: () => SITE_URL,
@@ -162,8 +164,11 @@ function createRuntime() {
   const accountFile = path.join(DATA_DIR, "account.json");
   const dirOf = (id) => (id === "k1" ? DATA_DIR : path.join(DATA_DIR, "coaches", id));
 
-  if (!fs.existsSync(accountFile)) writeState(DATA_DIR, null, sampleCoach(Date.now(), true));
-  if (!fs.existsSync(adminFile)) writeJson(adminFile, Admin.blank(Date.now()));
+  /* an empty start for a real coach, or a full sample for the preview */
+  const now = Date.now();
+  if (!fs.existsSync(accountFile)) writeState(DATA_DIR, null, sampleCoach(now, !SHOWCASE));
+  if (!fs.existsSync(adminFile))
+    writeJson(adminFile, SHOWCASE ? sampleAdmin(now) : Admin.blank(now));
   /* the coach who was here before logins */
   const firstName = JSON.parse(fs.readFileSync(accountFile, "utf8")).name;
   if (!accounts.coach("k1") && firstName !== "Your name") accounts.addCoach(firstName, "k1");
@@ -396,6 +401,7 @@ function createRuntime() {
   };
 
   return {
+    startedAt: now,
     accounts,
     byId,
     bySlug,
@@ -409,13 +415,21 @@ function createRuntime() {
     publicPage,
     startJobs,
     falcoonMail,
-    /** Changes each time the server starts, so an old practice cookie stops working. */
-    sampleKey: crypto.randomBytes(18).toString("hex"),
+    /**
+     * Changes each time the server starts, so an old practice cookie stops working. The preview runs
+     * as several servers at once, and its sample account is open to everyone, so there it is fixed.
+     */
+    sampleKey: SHOWCASE ? "preview" : crypto.randomBytes(18).toString("hex"),
   };
 }
 
 const holder = globalThis;
 
 export function getRuntime() {
+  /* the preview starts afresh every hour, so nothing a visitor typed stays */
+  if (SHOWCASE && Date.now() - holder.__falcoon?.startedAt > 36e5) {
+    fs.rmSync(DATA_DIR, { recursive: true, force: true });
+    holder.__falcoon = null;
+  }
   return (holder.__falcoon ??= createRuntime());
 }

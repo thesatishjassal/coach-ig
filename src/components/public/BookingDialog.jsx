@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import * as Store from "@/lib/domain/booking";
 import { serverTime } from "@/lib/server-clock";
+import { SHOWCASE } from "@/lib/showcase";
 import { downloadFile, firstName, formatDay, timeThere } from "@/lib/text";
 import { PaymentStep } from "./PaymentStep";
 import { Face } from "./pieces";
@@ -232,6 +233,12 @@ function DetailsStep({ details, button, busy, onChange, onSubmit, onBack }) {
           />
           <span>Send my booking and reminders on WhatsApp too</span>
         </label>
+      )}
+      {SHOWCASE && (
+        <p className="sm">
+          This is a sample page that anyone can open, so please use a made-up name and email. No
+          real booking is made.
+        </p>
       )}
       <div className="sumy">
         <button className="btn" disabled={busy}>
